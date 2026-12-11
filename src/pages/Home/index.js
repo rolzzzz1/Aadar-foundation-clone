@@ -1404,8 +1404,7 @@ const HeroSlide = memo(function HeroSlide({
               width: { xs: "120px", sm: "100px", md: "120px", lg: "120px" },
               height: { xs: "120px", sm: "100px", md: "120px", lg: "120px" },
               mb: 2,
-              objectFit: "cover",
-              borderRadius: "50%",
+              objectFit: "contain",
               filter: { xs: "drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3))", sm: "none" },
             }}
           />
@@ -1607,9 +1606,9 @@ const HeroSlide = memo(function HeroSlide({
               alt="Aadar Foundation Logo"
               sx={{
                 width: { xs: "80px", sm: "100px", md: "120px", lg: "120px" },
-                height: { xs: "80px", sm: "100px", md: "120px", lg: "120px" },
-                objectFit: "cover",
-                borderRadius: "50%",
+                height: "auto",
+                maxHeight: { xs: "80px", sm: "100px", md: "120px" },
+                objectFit: "contain",
                 my: 1,
                 mb: -2,
               }}
