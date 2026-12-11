@@ -3,7 +3,7 @@ import { amountInWordsInrHi, getReceiptCopy, getReceiptLocale } from "utils/rece
 const ORG_BASE = {
   registration80G: "AAIAA2457N24BP01",
   address:
-    "Swarg sadan ashram - Sarkari Malti, Behind Muktidham, Guda Gudi Ka Naka, Gwalior, MP 474001",
+    "Ashram Swarg Sadan - Sarkari Malti, Behind Muktidham, Guda Gudi Ka Naka, Gwalior, MP 474001",
   pan: "AAIAA2457N",
   email: "aadarfoundation2018@gmail.com",
   phone: "+91 9630982392, +91 9039129571",
@@ -12,7 +12,7 @@ const ORG_BASE = {
 
 export const ORG = {
   name: "Aadar Foundation",
-  subtitle: "Aashram Swarg Sadan",
+  subtitle: "Ashram Swarg Sadan",
   tagline: "80G Registered Non-Profit Organization",
   ...ORG_BASE,
 };

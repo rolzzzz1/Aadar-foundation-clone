@@ -2,7 +2,7 @@
 
 const ORG_EN = {
   name: "Aadar Foundation",
-  subtitle: "Aashram Swarg Sadan",
+  subtitle: "Ashram Swarg Sadan",
   tagline: "80G Registered Non-Profit Organization",
 };
 

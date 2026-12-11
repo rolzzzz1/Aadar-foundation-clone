@@ -13,10 +13,10 @@ function sleep(ms) {
 
 const ORG = {
   name: "Aadar Foundation",
-  subtitle: "Aashram Swarg Sadan",
+  subtitle: "Ashram Swarg Sadan",
   tagline: "80G Registered Non-Profit Organisation",
   address:
-    "Swarg Sadan Ashram, Sarkari Malti, Behind Muktidham, Guda Gudi Ka Naka, Gwalior, MP 474001",
+    "Ashram Swarg Sadan, Sarkari Malti, Behind Muktidham, Guda Gudi Ka Naka, Gwalior, MP 474001",
   email: "aadarfoundation2018@gmail.com",
   phones: ["+91 9630982392", "+91 9039129571"],
   phone: "+91 9630982392, +91 9039129571",
@@ -208,7 +208,7 @@ function buildReceiptEmailHtml(record, { siteUrl, logoSrc = `cid:${LOGO_CID}` } 
               ${emailLogoHtml(logoSrc)}
               <div style="font-size:12px;letter-spacing:0.04em;color:#d7f0dc;">${escapeHtml(copy.receiptLabel)}</div>
               <div style="margin-top:6px;font-size:22px;line-height:1.3;font-weight:700;color:#ffffff;">${escapeHtml(ORG.name)}</div>
-              <div style="margin-top:4px;font-size:13px;line-height:1.4;color:#e7f6ea;">${escapeHtml(ORG.subtitle)}</div>
+              <div style="margin-top:4px;font-size:12px;line-height:1.4;color:#e7f6ea;">${escapeHtml(ORG.subtitle)}</div>
             </td>
           </tr>
           <tr>

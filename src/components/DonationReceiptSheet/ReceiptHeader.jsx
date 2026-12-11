@@ -51,7 +51,7 @@ export default function ReceiptHeader({ org, title, logoSrc, logoSize = 72 }) {
         </Typography>
         <Typography
           sx={{
-            fontSize: { xs: "0.88rem", sm: "0.95rem" },
+            fontSize: { xs: "0.78rem", sm: "0.82rem" },
             fontWeight: 700,
             color: c.navy,
             lineHeight: 1.2,

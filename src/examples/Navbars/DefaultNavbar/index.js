@@ -550,8 +550,9 @@ function DefaultNavbar({
             alt="Aadar Foundation"
             sx={{
               width: { xs: "50px", sm: "70px", md: "80px", lg: "80px", xl: "90px" },
-              height: "auto",
-              borderRadius: "10px",
+              height: { xs: "50px", sm: "70px", md: "80px", lg: "80px", xl: "90px" },
+              objectFit: "cover",
+              borderRadius: "50%",
               my: 1,
             }}
           />

@@ -67,7 +67,7 @@ export const setDescription = (description) => {
 export const setOpenGraph = ({ title, description, image, url, type = "website" }) => {
   const ogTitle = title || SITE_NAME;
   const ogDescription = description || DEFAULT_DESCRIPTION;
-  const ogImage = image || `${SITE_URL}/assets/images/aadarHindiYellow.png`;
+  const ogImage = image || `${SITE_URL}/assets/images/logos/logo-aadar.jpg`;
   const ogUrl = url || SITE_URL;
 
   setMetaTag("og:title", ogTitle, true);
@@ -84,7 +84,7 @@ export const setOpenGraph = ({ title, description, image, url, type = "website" 
 export const setTwitterCard = ({ title, description, image }) => {
   const twitterTitle = title || SITE_NAME;
   const twitterDescription = description || DEFAULT_DESCRIPTION;
-  const twitterImage = image || `${SITE_URL}/assets/images/aadarHindiYellow.png`;
+  const twitterImage = image || `${SITE_URL}/assets/images/logos/logo-aadar.jpg`;
 
   setMetaTag("twitter:card", "summary_large_image");
   setMetaTag("twitter:title", twitterTitle);
@@ -150,7 +150,7 @@ export const setOrganizationSchema = () => {
     name: "Aadar Foundation",
     alternateName: "Aadar Foundation Swarg Sadan",
     url: SITE_URL,
-    logo: `${SITE_URL}/assets/images/aadarHindiYellow.png`,
+    logo: `${SITE_URL}/assets/images/logos/logo-aadar.jpg`,
     description: DEFAULT_DESCRIPTION,
     address: {
       "@type": "PostalAddress",

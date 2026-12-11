@@ -246,7 +246,7 @@ async function buildReceiptPdfVector(record) {
   doc.setTextColor(27, 94, 32);
   doc.text(pdfSafeText(vm.org.name, loc), centerX, y + 2, { align: "center" });
   y += 7;
-  doc.setFontSize(11);
+  doc.setFontSize(10);
   doc.setTextColor(30, 58, 95);
   doc.text(pdfSafeText(vm.org.subtitle, loc), centerX, y, { align: "center" });
   y += 4;
