@@ -4,6 +4,7 @@
  */
 
 const { isProduction, formatGeneralDonationLabel } = require("./donation");
+const { paidAtIstFilter } = require("./donationDateRange");
 const {
   isOfficialReceiptNo,
   allocateOfficialReceiptNo,
@@ -124,7 +125,9 @@ function buildRecordFromRazorpay({ payment, order, source, subscriptionId, frequ
     program_label:
       pickNote(notes, "purpose") ||
       formatGeneralDonationLabel(Math.round(Number(payment.amount) / 100)),
-    purpose: pickNote(notes, "note") || pickNote(notes, "purpose") ||
+    purpose:
+      pickNote(notes, "note") ||
+      pickNote(notes, "purpose") ||
       formatGeneralDonationLabel(Math.round(Number(payment.amount) / 100)),
     payment_method: paymentMethod,
     source: source || "webhook",
@@ -785,7 +788,7 @@ async function updateDonationRecordStatus(paymentId, patch) {
  * List captured donations for a donor email or mobile (newest first).
  * @returns {Promise<object[]>}
  */
-async function fetchDonationsByContact(contact, limit = 25) {
+async function fetchDonationsByContact(contact, limit = 25, range = null) {
   if (!isStoreConfigured() || !contact?.ok) return [];
 
   const safeLimit = Math.min(Math.max(Number(limit) || 25, 1), 25);
@@ -794,8 +797,13 @@ async function fetchDonationsByContact(contact, limit = 25) {
     contact.type === "email"
       ? `donor_email=eq.${encodeURIComponent(contact.value)}`
       : `donor_contact=eq.${encodeURIComponent(contact.value)}`;
+  const selectFields =
+    "payment_id,receipt_no,amount_paise,currency,status,program_label,purpose,source,created_at";
 
-  const url = `${base}/rest/v1/donations?${filter}&status=eq.captured&select=payment_id,receipt_no,amount_paise,currency,status,program_label,purpose,source,created_at&order=created_at.desc&limit=${safeLimit}`;
+  const url =
+    `${base}/rest/v1/donations?${filter}&status=eq.captured` +
+    `${paidAtIstFilter(range)}&select=${selectFields}` +
+    `&order=created_at.desc&limit=${safeLimit}`;
 
   try {
     const res = await fetch(url, {
@@ -829,6 +837,74 @@ async function fetchDonationsByContact(contact, limit = 25) {
   }
 }
 
+const DATE_LIST_FIELDS = [
+  "payment_id",
+  "receipt_no",
+  "amount_paise",
+  "currency",
+  "status",
+  "program_label",
+  "purpose",
+  "source",
+  "created_at",
+  "paid_at_ist",
+].join(",");
+
+/**
+ * Captured donations in an inclusive IST date range, newest first.
+ * Not limited to one mobile, email, or receipt number.
+ * @returns {Promise<object[]>}
+ */
+async function fetchDonationsByPaidAtRange(range, limit = 25) {
+  if (!isStoreConfigured() || !range?.from || !range?.to) return [];
+
+  const safeLimit = Math.min(Math.max(Number(limit) || 25, 1), 25);
+  const base = process.env.SUPABASE_URL.replace(/\/$/, "");
+  const url =
+    `${base}/rest/v1/donations?status=eq.captured` +
+    `${paidAtIstFilter(range)}&select=${DATE_LIST_FIELDS}` +
+    `&order=paid_at_ist.desc&limit=${safeLimit}`;
+
+  const res = await fetch(url, {
+    headers: {
+      apikey: process.env.SUPABASE_SERVICE_ROLE_KEY,
+      Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
+      Accept: "application/json",
+    },
+  });
+  if (!res.ok) {
+    throw new Error("store_error");
+  }
+  const rows = await res.json().catch(() => []);
+  return Array.isArray(rows) ? rows : [];
+}
+
+/**
+ * True when this receipt's paid_at_ist falls inside the inclusive IST date range.
+ * A store failure throws so the caller does not treat it as "outside the range".
+ */
+async function isReceiptInPaidAtRange(receiptNo, range) {
+  const normalized = normalizeReceiptNo(receiptNo);
+  if (!range) return true;
+  if (!isStoreConfigured() || !normalized) return false;
+
+  const base = process.env.SUPABASE_URL.replace(/\/$/, "");
+  const url =
+    `${base}/rest/v1/donations?receipt_no=eq.${encodeURIComponent(normalized)}` +
+    `${paidAtIstFilter(range)}&select=payment_id&limit=1`;
+
+  const res = await fetch(url, {
+    headers: {
+      apikey: process.env.SUPABASE_SERVICE_ROLE_KEY,
+      Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
+      Accept: "application/json",
+    },
+  });
+  if (!res.ok) throw new Error("store_error");
+  const rows = await res.json().catch(() => []);
+  return Array.isArray(rows) && rows.length > 0;
+}
+
 module.exports = {
   isStoreConfigured,
   buildRecordFromRazorpay,
@@ -840,6 +916,8 @@ module.exports = {
   fetchDonationByReceiptNo,
   fetchDonationsByQrUtr,
   fetchDonationsByContact,
+  fetchDonationsByPaidAtRange,
+  isReceiptInPaidAtRange,
   normalizeReceiptNo,
   upsertDonationRecord,
   updateManualDonationRecord,

@@ -35,7 +35,7 @@ i18n
     backend: {
       // Query string changes the URL so a browser that cached the previous
       // Hindi file (Cache-Control max-age) does not keep "फिर से स्वागत है".
-      loadPath: `${process.env.PUBLIC_URL || ""}/locales/{{lng}}/translation.json?v=3`,
+      loadPath: `${process.env.PUBLIC_URL || ""}/locales/{{lng}}/translation.json?v=4`,
       requestOptions: {
         cache: "no-cache",
       },

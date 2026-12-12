@@ -25,7 +25,9 @@ import DonationReceiptSheet from "components/DonationReceiptSheet";
 import LanguageSelector from "components/language-selector";
 import MKButton from "components/MKButton";
 import aadarLogo from "assets/images/logos/logo-aadar.jpg";
+import AdminReceiptDateFilter from "pages/AdminDonationReceipt/AdminReceiptDateFilter";
 import { formatApiErrorMessage } from "utils/api";
+import { formatCalendarDate } from "utils/adminDateRange";
 import { formatInr } from "utils/receiptFormat";
 
 const panelGreen = "#edf7ee";
@@ -83,6 +85,7 @@ function formatPaidAt(iso, locale) {
       day: "numeric",
       month: "short",
       year: "numeric",
+      timeZone: "Asia/Kolkata",
     });
   } catch {
     return "—";
@@ -113,6 +116,17 @@ function fieldPlaceholder(method) {
   return "AADAR-2026-000001";
 }
 
+function withDateRange(body, range) {
+  if (!range?.from || !range?.to) return body;
+  return { ...body, date_from: range.from, date_to: range.to };
+}
+
+function lookupErrorMessage(err, t) {
+  if (err?.code === "no_donations_in_range") return t("adminPortal.noDonationsInRange");
+  if (err?.code === "invalid_date_range") return t("adminPortal.dateRangeInvalid");
+  return (err && err.message) || t("adminPortal.lookupFailed");
+}
+
 async function postAdminLookup(body, { secret, username }) {
   const res = await fetch("/api/admin-donation-receipt-lookup", {
     method: "POST",
@@ -127,6 +141,7 @@ async function postAdminLookup(body, { secret, username }) {
   if (!res.ok) {
     const err = new Error(formatApiErrorMessage(data, res.status));
     err.status = res.status;
+    err.code = data.code || "";
     throw err;
   }
   return data;
@@ -136,6 +151,9 @@ export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, ad
   const { t, i18n } = useTranslation();
   const receiptLocale = i18n.language === "hi" ? "hi" : "en";
   const [lookup, setLookup] = useState(emptyLookup);
+  const [appliedRange, setAppliedRange] = useState(null);
+  const [dateReset, setDateReset] = useState(0);
+  const [dateTruncated, setDateTruncated] = useState(false);
   const [donationsList, setDonationsList] = useState(null);
   const [busy, setBusy] = useState(false);
   const [emailBusy, setEmailBusy] = useState(false);
@@ -160,6 +178,7 @@ export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, ad
     setEmailTarget("");
     setSendToEmail("");
     setDonationsList(null);
+    setDateTruncated(false);
   };
 
   const handleDownload = async () => {
@@ -237,22 +256,55 @@ export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, ad
     }
   };
 
-  const handleFindDonations = async () => {
-    resetResult();
-    if (!isLookupValid(lookup.method, lookup.value)) {
+  const handleFindDonations = async (rangeOverride) => {
+    const range = rangeOverride === undefined ? appliedRange : rangeOverride;
+    const hasLookup = isLookupValid(lookup.method, lookup.value);
+    const hasRange = Boolean(range?.from && range?.to);
+    const valueEntered = String(lookup.value || "").trim().length > 0;
+    if (valueEntered && !hasLookup) {
       setError(lookupInvalidMessage(lookup.method, t));
       return;
     }
+    if (!hasLookup && !hasRange) {
+      setError(t("adminPortal.enterDateOrLookup"));
+      return;
+    }
 
+    resetResult();
     setBusy(true);
     try {
-      if (lookup.method === "receipt_no") {
+      if (!hasLookup) {
         const result = await postAdminLookup(
           {
-            mode: "receipt_no",
-            receipt_no: normalizeReceiptNoInput(lookup.value),
+            mode: "date_range",
+            date_from: range.from,
+            date_to: range.to,
             locale: receiptLocale,
           },
+          { secret: adminSecret, username: adminUsername }
+        );
+        const rows = result?.donations;
+        if (!Array.isArray(rows) || rows.length === 0) {
+          throw new Error(t("adminPortal.noDonationsInRange"));
+        }
+        setDateTruncated(Boolean(result.truncated));
+        setDonationsList(rows);
+        window.requestAnimationFrame(() => {
+          donationsHeadingRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+        return;
+      }
+
+      if (lookup.method === "receipt_no") {
+        const result = await postAdminLookup(
+          withDateRange(
+            {
+              mode: "receipt_no",
+              receipt_no: normalizeReceiptNoInput(lookup.value),
+              locale: receiptLocale,
+            },
+            range
+          ),
           { secret: adminSecret, username: adminUsername }
         );
         if (!result?.record) throw new Error(t("adminPortal.receiptNotFound"));
@@ -275,7 +327,7 @@ export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, ad
               locale: receiptLocale,
             };
 
-      const result = await postAdminLookup(contactPayload, {
+      const result = await postAdminLookup(withDateRange(contactPayload, range), {
         secret: adminSecret,
         username: adminUsername,
       });
@@ -292,10 +344,22 @@ export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, ad
         donationsHeadingRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       });
     } catch (err) {
-      setError((err && err.message) || t("adminPortal.lookupFailed"));
+      setError(lookupErrorMessage(err, t));
     } finally {
       setBusy(false);
     }
+  };
+
+  const handleDateRangeChange = (next) => {
+    setAppliedRange(next);
+    resetResult();
+  };
+
+  const handleClearAll = () => {
+    setAppliedRange(null);
+    setDateReset((value) => value + 1);
+    setLookup((prev) => ({ ...prev, value: "" }));
+    resetResult();
   };
 
   const handleSelectDonation = async (paymentId) => {
@@ -519,12 +583,20 @@ export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, ad
         </Box>
       ) : (
         <Stack spacing={2}>
+          <AdminReceiptDateFilter
+            appliedRange={appliedRange}
+            disabled={busy}
+            resetSignal={dateReset}
+            onChange={handleDateRangeChange}
+          />
+
           <Tabs
             value={lookup.method}
             onChange={(_, value) => {
               setLookup({ method: value, value: "" });
               setError("");
               setDonationsList(null);
+              setDateTruncated(false);
             }}
             sx={tabSx}
           >
@@ -575,23 +647,44 @@ export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, ad
               disabled={busy}
             />
 
-            <MKButton
-              type="submit"
-              variant="contained"
-              color="success"
-              disabled={busy}
-              fullWidth
-              startIcon={
-                busy ? (
-                  <CircularProgress size={18} color="inherit" thickness={5} />
-                ) : (
-                  <SearchOutlinedIcon />
-                )
-              }
-              sx={{ fontWeight: 800, textTransform: "none", borderRadius: "12px", py: 1.15 }}
-            >
-              {busy ? t("adminPortal.searching") : t("adminPortal.findDonations")}
-            </MKButton>
+            <Stack direction="row" spacing={1.25} alignItems="center">
+              <MKButton
+                type="button"
+                variant="outlined"
+                color="success"
+                disabled={busy}
+                onClick={handleClearAll}
+                sx={{
+                  textTransform: "none",
+                  fontWeight: 700,
+                  borderRadius: "12px",
+                  borderColor: "#2e7d32",
+                  color: "#174f28",
+                  px: { xs: 1.5, sm: 2.25 },
+                  py: 1.15,
+                  flexShrink: 0,
+                }}
+              >
+                {t("adminPortal.clearAll")}
+              </MKButton>
+              <MKButton
+                type="submit"
+                variant="contained"
+                color="success"
+                disabled={busy}
+                fullWidth
+                startIcon={
+                  busy ? (
+                    <CircularProgress size={18} color="inherit" thickness={5} />
+                  ) : (
+                    <SearchOutlinedIcon />
+                  )
+                }
+                sx={{ fontWeight: 800, textTransform: "none", borderRadius: "12px", py: 1.15 }}
+              >
+                {busy ? t("adminPortal.searching") : t("adminPortal.findDonations")}
+              </MKButton>
+            </Stack>
           </Box>
 
           {error ? <Alert severity="error">{error}</Alert> : null}
@@ -600,10 +693,21 @@ export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, ad
             <Box>
               <Typography
                 ref={donationsHeadingRef}
-                sx={{ fontWeight: 800, color: "#1f2a44", mb: 1.25, fontSize: "0.9375rem" }}
+                sx={{ fontWeight: 800, color: "#1f2a44", mb: 0.5, fontSize: "0.9375rem" }}
               >
                 {t("adminPortal.donationsFound")}
               </Typography>
+              {appliedRange ? (
+                <Typography sx={{ color: "#174f28", fontWeight: 600, mb: 1.25 }} variant="body2">
+                  {t("adminPortal.showingRange", {
+                    from: formatCalendarDate(appliedRange.from, receiptLocale),
+                    to: formatCalendarDate(appliedRange.to, receiptLocale),
+                  })}
+                  {dateTruncated ? ` ${t("adminPortal.latestInRange", { count: 25 })}` : ""}
+                </Typography>
+              ) : (
+                <Box sx={{ mb: 0.75 }} />
+              )}
               <Stack spacing={1.25}>
                 {donationsList.map((item) => (
                   <Box

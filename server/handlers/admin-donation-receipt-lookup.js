@@ -10,11 +10,14 @@ const {
   fetchDonationByPaymentId,
   fetchDonationByReceiptNo,
   fetchDonationsByContact,
+  fetchDonationsByPaidAtRange,
+  isReceiptInPaidAtRange,
   fetchDonationsByQrUtr,
   normalizeReceiptNo,
 } = require("../_lib/donationRecord");
 const { donationRowToReceiptRecord } = require("../_lib/receiptRecord");
 const { applyRateLimit, LIMITS } = require("../_lib/rateLimit");
+const { parseDateRange } = require("../_lib/donationDateRange");
 const { parseContactLookup } = require("../_lib/receiptContact");
 const { trySendReceiptEmail, isEmailConfigured } = require("../_lib/receiptEmail");
 const { validateUtr, upiPaymentId } = require("../_lib/upiReceipt");
@@ -87,6 +90,19 @@ function normalizeMobile(value) {
   return digits.length >= 10 ? digits.slice(-10) : digits;
 }
 
+function rejectInvalidRange(res, parsed) {
+  if (parsed.ok) return false;
+  res.status(400).json({ error: parsed.error, code: parsed.code });
+  return true;
+}
+
+function noDonationsInRange(res) {
+  return res.status(404).json({
+    error: "No donations found in this date range.",
+    code: "no_donations_in_range",
+  });
+}
+
 module.exports = async function handler(req, res) {
   applySecurityHeaders(res);
 
@@ -138,6 +154,27 @@ module.exports = async function handler(req, res) {
   }
 
   try {
+    if (mode === "date_range") {
+      const dates = parseDateRange(body);
+      if (rejectInvalidRange(res, dates)) return;
+      if (!dates.range) {
+        return res.status(400).json({
+          error: "Choose a From date and a To date.",
+          code: "invalid_date_range",
+        });
+      }
+
+      const rows = await fetchDonationsByPaidAtRange(dates.range, 25);
+      if (!rows.length) return noDonationsInRange(res);
+
+      return res.status(200).json({
+        ok: true,
+        mode: "date_range",
+        donations: rows.map(summarizeRow),
+        truncated: rows.length >= 25,
+      });
+    }
+
     if (mode === "mobile") {
       const contact = parseContactLookup({
         contact_type: "mobile",
@@ -147,8 +184,12 @@ module.exports = async function handler(req, res) {
         return res.status(400).json({ error: "Please enter a valid 10-digit mobile number." });
       }
 
-      const rows = await fetchDonationsByContact(contact);
+      const dates = parseDateRange(body);
+      if (rejectInvalidRange(res, dates)) return;
+
+      const rows = await fetchDonationsByContact(contact, 25, dates.range);
       if (!rows.length) {
+        if (dates.range) return noDonationsInRange(res);
         return res.status(404).json({ error: "No donations found for this mobile number." });
       }
 
@@ -168,8 +209,12 @@ module.exports = async function handler(req, res) {
         return res.status(400).json({ error: "Please enter a valid email address." });
       }
 
-      const rows = await fetchDonationsByContact(contact);
+      const dates = parseDateRange(body);
+      if (rejectInvalidRange(res, dates)) return;
+
+      const rows = await fetchDonationsByContact(contact, 25, dates.range);
       if (!rows.length) {
+        if (dates.range) return noDonationsInRange(res);
         return res.status(404).json({ error: "No donations found for this email address." });
       }
 
@@ -186,9 +231,15 @@ module.exports = async function handler(req, res) {
         return res.status(400).json({ error: "Please enter a receipt number." });
       }
 
+      const dates = parseDateRange(body);
+      if (rejectInvalidRange(res, dates)) return;
+
       const row = await fetchDonationByReceiptNo(receiptNo);
       if (!row) {
         return res.status(404).json({ error: "Receipt not found." });
+      }
+      if (dates.range && !(await isReceiptInPaidAtRange(receiptNo, dates.range))) {
+        return noDonationsInRange(res);
       }
 
       return res.status(200).json({
@@ -240,7 +291,8 @@ module.exports = async function handler(req, res) {
         }
         if (found.rows.length > 1) {
           return res.status(409).json({
-            error: "More than one QR payment uses this UTR. Find that receipt with its Razorpay payment ID instead.",
+            error:
+              "More than one QR payment uses this UTR. Find that receipt with its Razorpay payment ID instead.",
           });
         }
         row = found.rows[0] || null;
