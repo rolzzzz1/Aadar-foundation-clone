@@ -1426,15 +1426,17 @@ const HeroSlide = memo(function HeroSlide({
             sx={{
               mt: 2,
               mb: { xs: 1, sm: 3 },
-              px: { xs: 3 },
-              py: { xs: 0.75 },
-              fontWeight: "700",
-              fontSize: { xs: "0.8rem", sm: "0.85rem" },
-              textTransform: "capitalize",
-              borderRadius: "10px",
-              backgroundColor: "white",
-              color: "#FFC107",
-              boxShadow: "0 6px 20px rgba(0, 0, 0, 0.15), 0 2px 8px rgba(0, 0, 0, 0.1)",
+              px: { xs: "18px", sm: "22px" },
+              py: { xs: "10px", sm: "11px" },
+              fontWeight: 700,
+              fontSize: { xs: "15px", sm: "16px" },
+              lineHeight: 1.2,
+              textTransform: "none",
+              borderRadius: "14px",
+              border: "none",
+              backgroundColor: "#FFFFFF",
+              color: "#D99B17",
+              boxShadow: "0 8px 18px rgba(0, 0, 0, 0.12)",
               position: "relative",
               overflow: "hidden",
               "&::before": {
@@ -1449,35 +1451,15 @@ const HeroSlide = memo(function HeroSlide({
                 transition: "left 0.5s ease",
               },
               "&:hover": {
-                backgroundColor: "#fffef5",
-                transform: "translateY(-6px) scale(1.12)",
-                boxShadow:
-                  "0 20px 50px rgba(255, 193, 7, 0.6), 0 10px 30px rgba(255, 193, 7, 0.4), 0 6px 20px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(0, 0, 0, 0.2)",
-                border: "2px solid rgba(255, 193, 7, 0.5)",
-                "&::before": {
-                  left: "100%",
-                  background:
-                    "linear-gradient(90deg, transparent, rgba(255, 193, 7, 0.4), transparent)",
-                },
-                "&::after": {
-                  content: '""',
-                  position: "absolute",
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  borderRadius: "10px",
-                  background:
-                    "linear-gradient(135deg, rgba(255, 193, 7, 0.15) 0%, rgba(255, 235, 59, 0.15) 100%)",
-                  pointerEvents: "none",
-                  opacity: 1,
-                },
+                backgroundColor: "#FFFFFF",
+                transform: "translateY(-2px)",
+                boxShadow: "0 10px 22px rgba(0, 0, 0, 0.16)",
+                border: "none",
                 "& .arrow-icon": {
-                  transform: "translateX(8px) scale(1.1)",
-                  color: "#FFA000",
+                  transform: "translateX(4px)",
+                  color: "#D99B17",
                 },
-                color: "#FFA000",
-                fontWeight: "800",
+                color: "#D99B17",
               },
               "&:active": {
                 transform: "translateY(-1px) scale(1.02)",
@@ -1493,63 +1475,15 @@ const HeroSlide = memo(function HeroSlide({
             display={{ xs: "inline-flex", sm: "none" }}
           >
             {ctaButtonText}
-            <MKBox
+            <ArrowForwardIcon
+              className="arrow-icon"
               sx={{
-                ml: 0.75,
-                position: "relative",
-                display: "inline-flex",
-                alignItems: "center",
+                ml: "6px",
+                fontSize: { xs: "16px", sm: "17px" },
+                color: "#D99B17",
+                transition: "transform 0.25s ease",
               }}
-            >
-              <ArrowForwardIcon
-                className="arrow-icon"
-                sx={{
-                  fontSize: { xs: "1.1rem", sm: "1.2rem" },
-                  transition: "transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.4s ease",
-                  color: "#FFC107",
-                  position: "absolute",
-                  left: 0,
-                  top: 0,
-                  opacity: 0.85,
-                  filter: "blur(2px)",
-                }}
-              />
-              <ArrowForwardIcon
-                className="arrow-icon"
-                sx={{
-                  fontSize: { xs: "1.1rem", sm: "1.2rem" },
-                  transition: "transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.4s ease",
-                  color: "#FFC107",
-                  position: "absolute",
-                  left: 0,
-                  top: 0,
-                  opacity: 0.7,
-                  filter: "blur(1.4px)",
-                }}
-              />
-              <ArrowForwardIcon
-                className="arrow-icon"
-                sx={{
-                  fontSize: { xs: "1.1rem", sm: "1.2rem" },
-                  transition: "transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.4s ease",
-                  color: "#FFC107",
-                  position: "absolute",
-                  left: 0,
-                  top: 0,
-                  opacity: 0.6,
-                  filter: "blur(1px)",
-                }}
-              />
-              <ArrowForwardIcon
-                className="arrow-icon"
-                sx={{
-                  fontSize: { xs: "1.1rem", sm: "1.2rem" },
-                  transition: "transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.4s ease",
-                  color: "#FFC107",
-                  position: "relative",
-                }}
-              />
-            </MKBox>
+            />
           </MKButton>
         </MKBox>
       )}
@@ -1647,62 +1581,68 @@ const HeroSlide = memo(function HeroSlide({
                 const element = el;
                 // Use setProperty with important flag to override any existing styles
                 element.style.setProperty("background-color", "white", "important");
-                element.style.setProperty("color", "#FFC107", "important");
+                element.style.setProperty("color", "#D99B17", "important");
+                element.style.setProperty("border", "none", "important");
                 element.style.setProperty(
                   "box-shadow",
-                  "0 6px 20px rgba(0, 0, 0, 0.15), 0 2px 8px rgba(0, 0, 0, 0.1)",
+                  "0 8px 18px rgba(0, 0, 0, 0.12)",
                   "important"
                 );
                 element.style.setProperty("display", "inline-flex", "important");
                 element.style.setProperty("align-items", "center", "important");
                 element.style.setProperty("justify-content", "center", "important");
                 element.style.setProperty("cursor", "pointer", "important");
-                element.style.setProperty("border-radius", "10px", "important");
+                element.style.setProperty("border-radius", "14px", "important");
                 element.style.setProperty("font-weight", "700", "important");
                 element.style.setProperty("position", "relative", "important");
                 element.style.setProperty("overflow", "hidden", "important");
                 // Set padding based on screen size (Material-UI spacing: 8px per unit)
                 const width = window.innerWidth;
-                if (width < 576) {
-                  element.style.setProperty("padding", "0.45rem 1.75rem", "important"); // py: 0.9, px: 3.5
-                  element.style.setProperty("margin-top", "1rem", "important"); // mt: 2 = 16px = 1rem
-                } else if (width < 768) {
-                  element.style.setProperty("padding", "0.4rem 1.5rem", "important"); // py: 0.8, px: 3
-                  element.style.setProperty("margin-top", "1.25rem", "important"); // mt: 2.5 = 20px = 1.25rem
+                if (width < 600) {
+                  element.style.setProperty("padding", "10px 18px", "important");
+                  element.style.setProperty("font-size", "15px", "important");
+                  element.style.setProperty("margin-top", "1rem", "important");
                 } else if (width < 960) {
-                  element.style.setProperty("padding", "0.5rem 2rem", "important"); // py: 1, px: 4
-                  element.style.setProperty("margin-top", "1.25rem", "important"); // mt: 2.5 = 20px = 1.25rem
+                  element.style.setProperty("padding", "11px 22px", "important");
+                  element.style.setProperty("font-size", "16px", "important");
+                  element.style.setProperty("margin-top", "1.25rem", "important");
                 } else {
-                  element.style.setProperty("padding", "0.6rem 2.25rem", "important"); // py: 1.2, px: 4.5
-                  element.style.setProperty("margin-top", "1.5rem", "important"); // mt: 3 = 24px = 1.5rem
+                  element.style.setProperty("padding", "12px 28px", "important");
+                  element.style.setProperty("font-size", "19px", "important");
+                  element.style.setProperty("margin-top", "1.5rem", "important");
                 }
               }
             }}
             style={{
               // Critical inline styles that must load immediately (before CSS)
               // Always apply base styles regardless of active state for first load
-              backgroundColor: "white",
-              color: "#FFC107",
-              boxShadow: "0 6px 20px rgba(0, 0, 0, 0.15), 0 2px 8px rgba(0, 0, 0, 0.1)",
+              backgroundColor: "#FFFFFF",
+              color: "#D99B17",
+              border: "none",
+              boxShadow: "0 8px 18px rgba(0, 0, 0, 0.12)",
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
               cursor: "pointer",
               textDecoration: "none",
-              borderRadius: "10px",
+              borderRadius: "14px",
               fontWeight: "700",
               position: "relative",
               overflow: "hidden",
               // Base padding - responsive values will be applied via sx prop after Material-UI loads
               // Material-UI spacing: 8px per unit, so px: 3.5 = 28px ≈ 1.75rem, py: 0.9 = 7.2px ≈ 0.45rem
               padding:
-                typeof window !== "undefined" && window.innerWidth < 576
-                  ? "0.45rem 1.75rem"
-                  : typeof window !== "undefined" && window.innerWidth < 768
-                  ? "0.4rem 1.5rem"
+                typeof window !== "undefined" && window.innerWidth < 600
+                  ? "10px 18px"
                   : typeof window !== "undefined" && window.innerWidth < 960
-                  ? "0.5rem 2rem"
-                  : "0.6rem 2.25rem",
+                  ? "11px 22px"
+                  : "12px 28px",
+              fontSize:
+                typeof window !== "undefined" && window.innerWidth < 600
+                  ? "15px"
+                  : typeof window !== "undefined" && window.innerWidth < 960
+                  ? "16px"
+                  : "19px",
               // Margin-top: mt: 2 = 16px = 1rem, mt: 2.5 = 20px = 1.25rem, mt: 3 = 24px = 1.5rem
               marginTop:
                 typeof window !== "undefined" && window.innerWidth < 576
@@ -1743,12 +1683,17 @@ const HeroSlide = memo(function HeroSlide({
             sx={{
               mt: { xs: 2, sm: 2.5, md: 3 },
               ml: -2,
-              px: { xs: 3.5, sm: 3, md: 4.5 },
-              py: { xs: 0.9, sm: 0.8, md: 1.2 },
-              fontWeight: "700",
-              fontSize: { xs: "0.85rem", sm: "0.88rem", md: "1rem" },
-              textTransform: "capitalize",
-              borderRadius: "10px",
+              px: { xs: "18px", sm: "22px", md: "28px" },
+              py: { xs: "10px", sm: "11px", md: "12px" },
+              fontWeight: 700,
+              fontSize: { xs: "15px", sm: "16px", md: "19px" },
+              lineHeight: 1.2,
+              textTransform: "none",
+              borderRadius: "14px",
+              border: "none",
+              backgroundColor: "#FFFFFF",
+              color: "#D99B17",
+              boxShadow: "0 8px 18px rgba(0, 0, 0, 0.12)",
               // Removed backgroundColor, color, boxShadow from sx to prevent Material-UI from overriding inline styles
               position: "relative",
               overflow: "hidden",
@@ -1764,35 +1709,15 @@ const HeroSlide = memo(function HeroSlide({
                 transition: "left 0.5s ease",
               },
               "&:hover": {
-                backgroundColor: "#fffef5",
-                transform: "translateY(-6px) scale(1.12)",
-                boxShadow:
-                  "0 20px 50px rgba(255, 193, 7, 0.6), 0 10px 30px rgba(255, 193, 7, 0.4), 0 6px 20px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(0, 0, 0, 0.2)",
-                border: "2px solid rgba(255, 193, 7, 0.5)",
-                "&::before": {
-                  left: "100%",
-                  background:
-                    "linear-gradient(90deg, transparent, rgba(255, 193, 7, 0.4), transparent)",
-                },
-                "&::after": {
-                  content: '""',
-                  position: "absolute",
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  borderRadius: "10px",
-                  background:
-                    "linear-gradient(135deg, rgba(255, 193, 7, 0.15) 0%, rgba(255, 235, 59, 0.15) 100%)",
-                  pointerEvents: "none",
-                  opacity: 1,
-                },
+                backgroundColor: "#FFFFFF",
+                transform: "translateY(-2px)",
+                boxShadow: "0 10px 22px rgba(0, 0, 0, 0.16)",
+                border: "none",
                 "& .arrow-icon": {
-                  transform: "translateX(8px) scale(1.1)",
-                  color: "#FFA000",
+                  transform: "translateX(4px)",
+                  color: "#D99B17",
                 },
-                color: "#FFA000",
-                fontWeight: "800",
+                color: "#D99B17",
               },
               "&:active": {
                 transform: "translateY(-1px) scale(1.02)",
@@ -1807,63 +1732,15 @@ const HeroSlide = memo(function HeroSlide({
             to={DONATE_PAGE_PATH}
           >
             {ctaButtonText}
-            <MKBox
+            <ArrowForwardIcon
+              className="arrow-icon"
               sx={{
-                ml: 1,
-                position: "relative",
-                display: "inline-flex",
-                alignItems: "center",
+                ml: "8px",
+                fontSize: { xs: "16px", sm: "17px", md: "18px" },
+                color: "#D99B17",
+                transition: "transform 0.25s ease",
               }}
-            >
-              <ArrowForwardIcon
-                className="arrow-icon"
-                sx={{
-                  fontSize: { xs: "1.2rem", sm: "1.3rem", md: "1.4rem" },
-                  transition: "transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.4s ease",
-                  color: "#FFC107",
-                  position: "absolute",
-                  left: 0,
-                  top: 0,
-                  opacity: 0.85,
-                  filter: "blur(2px)",
-                }}
-              />
-              <ArrowForwardIcon
-                className="arrow-icon"
-                sx={{
-                  fontSize: { xs: "1.2rem", sm: "1.3rem", md: "1.4rem" },
-                  transition: "transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.4s ease",
-                  color: "#FFC107",
-                  position: "absolute",
-                  left: 0,
-                  top: 0,
-                  opacity: 0.7,
-                  filter: "blur(1.4px)",
-                }}
-              />
-              <ArrowForwardIcon
-                className="arrow-icon"
-                sx={{
-                  fontSize: { xs: "1.2rem", sm: "1.3rem", md: "1.4rem" },
-                  transition: "transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.4s ease",
-                  color: "#FFC107",
-                  position: "absolute",
-                  left: 0,
-                  top: 0,
-                  opacity: 0.6,
-                  filter: "blur(1px)",
-                }}
-              />
-              <ArrowForwardIcon
-                className="arrow-icon"
-                sx={{
-                  fontSize: { xs: "1.2rem", sm: "1.3rem", md: "1.4rem" },
-                  transition: "transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.4s ease",
-                  color: "#FFC107",
-                  position: "relative",
-                }}
-              />
-            </MKBox>
+            />
           </MKButton>
         </MKBox>
       )}
@@ -2068,27 +1945,38 @@ function Home() {
         button.hero-slide-1-button.active,
         a.hero-slide-1-button,
         a.hero-slide-1-button.active {
-          background-color: white !important;
-          color: #FFC107 !important;
+          background-color: #FFFFFF !important;
+          color: #D99B17 !important;
           display: inline-flex !important;
           align-items: center !important;
           justify-content: center !important;
           cursor: pointer !important;
-          border-radius: 10px !important;
+          border: none !important;
+          border-radius: 14px !important;
           font-weight: 700 !important;
+          text-transform: none !important;
           position: relative !important;
           overflow: hidden !important;
-          box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15), 0 2px 8px rgba(0, 0, 0, 0.1) !important;
+          box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12) !important;
         }
         
         /* Responsive styles for mobile Help Today button */
         @media (max-width: 599px) {
           [data-hero-button="slide1-mobile"],
           [data-hero-button="slide1-mobile"].MuiButton-root {
-            padding: 0.75rem 1.5rem !important;
-            font-size: 0.8rem !important;
+            padding: 10px 18px !important;
+            font-size: 15px !important;
             margin-top: 1rem !important;
             margin-bottom: 1.5rem !important;
+          }
+        }
+        @media (min-width: 960px) {
+          [data-hero-button="slide1"],
+          [data-hero-button="slide1"].MuiButton-root,
+          a.hero-slide-1-button,
+          a.hero-slide-1-button.active {
+            padding: 12px 28px !important;
+            font-size: 19px !important;
           }
         }
         
@@ -2390,31 +2278,30 @@ function Home() {
         if (btn && btn.style) {
           // Use setProperty with important flag
           btn.style.setProperty("background-color", "white", "important");
-          btn.style.setProperty("color", "#FFC107", "important");
+          btn.style.setProperty("color", "#D99B17", "important");
+          btn.style.setProperty("border", "none", "important");
           btn.style.setProperty("display", "inline-flex", "important");
           btn.style.setProperty("align-items", "center", "important");
           btn.style.setProperty("justify-content", "center", "important");
           btn.style.setProperty("cursor", "pointer", "important");
-          btn.style.setProperty("border-radius", "10px", "important");
+          btn.style.setProperty("border-radius", "14px", "important");
           btn.style.setProperty("font-weight", "700", "important");
           btn.style.setProperty("position", "relative", "important");
           btn.style.setProperty("overflow", "hidden", "important");
-          btn.style.setProperty(
-            "box-shadow",
-            "0 6px 20px rgba(0, 0, 0, 0.15), 0 2px 8px rgba(0, 0, 0, 0.1)",
-            "important"
-          );
-          // Set padding based on screen size (Material-UI spacing: 8px per unit)
+          btn.style.setProperty("box-shadow", "0 8px 18px rgba(0, 0, 0, 0.12)", "important");
           const width = window.innerWidth;
           if (width < 600) {
-            btn.style.setProperty("padding", "0.45rem 1.75rem", "important"); // py: 0.9, px: 3.5
-            btn.style.setProperty("margin-top", "1rem", "important"); // mt: 2 = 16px = 1rem
+            btn.style.setProperty("padding", "10px 18px", "important");
+            btn.style.setProperty("font-size", "15px", "important");
+            btn.style.setProperty("margin-top", "1rem", "important");
           } else if (width < 960) {
-            btn.style.setProperty("padding", "0.5rem 2rem", "important"); // py: 1, px: 4
-            btn.style.setProperty("margin-top", "1.25rem", "important"); // mt: 2.5 = 20px = 1.25rem
+            btn.style.setProperty("padding", "11px 22px", "important");
+            btn.style.setProperty("font-size", "16px", "important");
+            btn.style.setProperty("margin-top", "1.25rem", "important");
           } else {
-            btn.style.setProperty("padding", "0.6rem 2.25rem", "important"); // py: 1.2, px: 4.5
-            btn.style.setProperty("margin-top", "1.5rem", "important"); // mt: 3 = 24px = 1.5rem
+            btn.style.setProperty("padding", "12px 28px", "important");
+            btn.style.setProperty("font-size", "19px", "important");
+            btn.style.setProperty("margin-top", "1.5rem", "important");
           }
         }
       });
@@ -3538,17 +3425,21 @@ function Home() {
             button.hero-slide-1-button.active,
             a.hero-slide-1-button,
             a.hero-slide-1-button.active {
-              background-color: white !important;
-              color: #FFC107 !important;
+              background-color: #FFFFFF !important;
+              color: #D99B17 !important;
               display: inline-flex !important;
               align-items: center !important;
               justify-content: center !important;
               cursor: pointer !important;
-              border-radius: 10px !important;
+              border: none !important;
+              border-radius: 14px !important;
               font-weight: 700 !important;
+              text-transform: none !important;
+              font-size: 19px !important;
+              padding: 12px 28px !important;
               position: relative !important;
               overflow: hidden !important;
-              box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15), 0 2px 8px rgba(0, 0, 0, 0.1) !important;
+              box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12) !important;
             }
             
             [data-hero-button="slide2"],

@@ -173,6 +173,7 @@ export const watermarkAllImages = async (options = {}) => {
             img.src.includes("aadarHindiWhite") ||
             img.src.includes("aadarHindiYellow") ||
             img.src.includes("aadar-main-black2") ||
+            img.src.includes("aadar-main-color") ||
             img.src.includes("brushstroke") ||
             img.src.startsWith("data:")
           ) {
