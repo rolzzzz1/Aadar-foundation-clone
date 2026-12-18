@@ -1,5 +1,9 @@
 const crypto = require("crypto");
-const { applySecurityHeaders, isProduction, paymentsAreEnabled } = require("../server/_lib/donation");
+const {
+  applySecurityHeaders,
+  isProduction,
+  paymentsAreEnabled,
+} = require("../server/_lib/donation");
 const { getWebhookRawBody } = require("../server/_lib/rawBody");
 const { fetchOrder, fetchPayment, validateCapturedPayment } = require("../server/_lib/razorpay");
 const {
@@ -211,7 +215,6 @@ async function handlePaymentFailed(paymentEntity) {
 
   const saved = await updateDonationRecordStatus(paymentEntity.id, {
     status: "failed",
-    source: "webhook",
   });
   if (!saved.saved && saved.reason !== "not_configured") {
     // eslint-disable-next-line no-console
@@ -241,7 +244,6 @@ async function handleRefund(refundEntity, event) {
 
   const saved = await updateDonationRecordStatus(refundEntity.payment_id, {
     status: "refunded",
-    source: "webhook",
   });
   if (!saved.saved && saved.reason !== "not_configured") {
     // eslint-disable-next-line no-console
@@ -359,7 +361,6 @@ async function handleDispute(paymentEntity, event) {
     if (!existing || String(existing.status || "").toLowerCase() !== "disputed") return;
     const saved = await updateDonationRecordStatus(paymentEntity.id, {
       status: "captured",
-      source: "webhook",
     });
     if (!saved.saved && saved.reason !== "not_configured") {
       // eslint-disable-next-line no-console
@@ -373,7 +374,6 @@ async function handleDispute(paymentEntity, event) {
 
   const saved = await updateDonationRecordStatus(paymentEntity.id, {
     status: "disputed",
-    source: "webhook",
   });
   if (!saved.saved && saved.reason !== "not_configured") {
     // eslint-disable-next-line no-console
@@ -444,15 +444,9 @@ module.exports = async function handler(req, res) {
 
   const event = payload && payload.event;
   const paymentEntity =
-    payload &&
-    payload.payload &&
-    payload.payload.payment &&
-    payload.payload.payment.entity;
+    payload && payload.payload && payload.payload.payment && payload.payload.payment.entity;
   const refundEntity =
-    payload &&
-    payload.payload &&
-    payload.payload.refund &&
-    payload.payload.refund.entity;
+    payload && payload.payload && payload.payload.refund && payload.payload.refund.entity;
   const subscriptionEntity =
     payload &&
     payload.payload &&

@@ -110,6 +110,21 @@ function extractPaymentUtr(payment) {
   return "";
 }
 
+/** Razorpay payment time as ISO. Unix seconds, unix milliseconds, or an ISO string. */
+function razorpayPaymentCreatedAt(payment) {
+  const raw = payment && payment.created_at;
+  if (raw == null || raw === "") return "";
+  if (typeof raw === "string" && raw.includes("-")) {
+    const parsed = Date.parse(raw);
+    return Number.isFinite(parsed) ? new Date(parsed).toISOString() : "";
+  }
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return "";
+  const ms = n < 1e12 ? n * 1000 : n;
+  const iso = new Date(ms).toISOString();
+  return iso === "Invalid Date" ? "" : iso;
+}
+
 /** Drop Razorpay placeholder emails that are not real donor contacts. */
 function sanitizeRazorpayEmail(email) {
   const e = String(email || "")
@@ -167,6 +182,9 @@ function buildRecordFromRazorpay({ payment, order, source, subscriptionId, frequ
     source: source || "webhook",
     updated_at: new Date().toISOString(),
   };
+
+  const paidAt = razorpayPaymentCreatedAt(payment);
+  if (paidAt) record.created_at = paidAt;
 
   if (subscriptionId) {
     record.subscription_id = subscriptionId;
@@ -274,7 +292,8 @@ function mergeDonationRows(existing, incoming) {
     purpose: pick("purpose"),
     utr: pick("utr"),
     payment_method: pick("payment_method"),
-    source: incoming.source || existing.source,
+    // Keep the source that first stored the row. A later webhook must not replace verify.
+    source: hasText(existing.source) ? existing.source : incoming.source || existing.source,
     updated_at: new Date().toISOString(),
     ...(hasText(incoming.subscription_id) || hasText(existing.subscription_id)
       ? {
@@ -797,6 +816,9 @@ async function updateDonationRecordStatus(paymentId, patch) {
     ...patch,
     updated_at: new Date().toISOString(),
   };
+  // Status changes must not rewrite the original payment source.
+  delete body.source;
+  delete body.created_at;
 
   try {
     const res = await fetch(url, {
@@ -966,6 +988,7 @@ module.exports = {
   isStoreConfigured,
   buildRecordFromRazorpay,
   buildRecordFromRazorpayQr,
+  mergeDonationRows,
   isStaticQrPayment,
   extractPaymentMethod,
   extractPaymentUtr,
