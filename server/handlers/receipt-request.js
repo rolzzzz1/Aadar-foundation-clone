@@ -1,8 +1,10 @@
 const {
   applySecurityHeaders,
   getJsonBody,
+  normalizeIndianMobileDigits,
   originIsAllowed,
   sanitizeText,
+  validateEmail,
 } = require("../_lib/donation");
 const { applyRateLimit, LIMITS } = require("../_lib/rateLimit");
 const {
@@ -12,15 +14,12 @@ const {
 } = require("../_lib/receiptRequestEmail");
 
 const MAX_BODY_BYTES = 4.5 * 1024 * 1024;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 const MOBILE_RE = /^[6-9]\d{9}$/;
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
 
 function normalizeMobile(value) {
-  return String(value || "")
-    .replace(/\D/g, "")
-    .slice(-10);
+  return normalizeIndianMobileDigits(value);
 }
 
 function normalizePan(value) {
@@ -80,7 +79,7 @@ module.exports = async function handler(req, res) {
     body.father_or_husband_name || body.fatherOrHusbandName || "",
     120
   ).trim();
-  const email = sanitizeText(body.email || body.donor_email, 120).trim().toLowerCase();
+  const emailCheck = validateEmail(body.email || body.donor_email);
   const mobile = normalizeMobile(body.mobile || body.donor_contact);
   const pan = normalizePan(body.pan || body.donor_pan);
   const address = sanitizeText(body.address || body.donor_address, 400).trim();
@@ -96,13 +95,15 @@ module.exports = async function handler(req, res) {
   const paidAt = sanitizeText(body.paid_at || body.paidAt, 32).trim();
   const amountInr = Math.round(Number(body.amount_inr || body.amountInr));
 
-  if (!name || name.length < 2) {
+  const nameLetters = name.match(/\p{L}/gu);
+  const fatherLetters = fatherOrHusbandName.match(/\p{L}/gu);
+  if (!name || !nameLetters || nameLetters.length < 2) {
     return res.status(400).json({ error: "Full name is required." });
   }
-  if (!fatherOrHusbandName) {
+  if (!fatherOrHusbandName || !fatherLetters || fatherLetters.length < 2) {
     return res.status(400).json({ error: "Father / husband name is required." });
   }
-  if (!EMAIL_RE.test(email)) {
+  if (!emailCheck.ok) {
     return res.status(400).json({ error: "Enter a valid email address." });
   }
   if (!MOBILE_RE.test(mobile)) {
@@ -111,17 +112,18 @@ module.exports = async function handler(req, res) {
   if (pan && !PAN_RE.test(pan)) {
     return res.status(400).json({ error: "Enter a valid PAN (e.g. ABCDE1234F)." });
   }
-  if (!address || address.length < 5) {
+  const cityLetters = city.match(/\p{L}/gu);
+  if (!address || address.length < 5 || !/[\p{L}\p{N}]/u.test(address)) {
     return res.status(400).json({ error: "Address is required." });
   }
-  if (!city) {
+  if (!city || !cityLetters || cityLetters.length < 2) {
     return res.status(400).json({ error: "City is required." });
   }
   if (!state) {
     return res.status(400).json({ error: "State is required." });
   }
-  if (pin.length !== 6) {
-    return res.status(400).json({ error: "Enter a valid 6-digit PIN." });
+  if (!/^[1-9]\d{5}$/.test(pin)) {
+    return res.status(400).json({ error: "Enter a valid 6-digit PIN code." });
   }
   if (!Number.isFinite(amountInr) || amountInr < 1) {
     return res.status(400).json({ error: "Enter a valid donation amount." });
@@ -156,7 +158,9 @@ module.exports = async function handler(req, res) {
   try {
     screenshotBytes = Buffer.from(screenshotBase64, "base64").length;
   } catch {
-    return res.status(400).json({ error: "We could not read that screenshot. Please upload a JPG or PNG photo." });
+    return res
+      .status(400)
+      .json({ error: "We could not read that screenshot. Please upload a JPG or PNG photo." });
   }
   if (!screenshotBytes || screenshotBytes > MAX_SCREENSHOT_BYTES) {
     return res.status(400).json({
@@ -169,7 +173,7 @@ module.exports = async function handler(req, res) {
       {
         name,
         fatherOrHusbandName,
-        email,
+        email: emailCheck.value,
         mobile,
         pan,
         address,

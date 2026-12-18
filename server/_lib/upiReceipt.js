@@ -98,7 +98,10 @@ function buildUpiDonationRecord(body) {
   const city = sanitizeText(body.donor_city || body.city || "", 80);
   const pin = sanitizeText(body.donor_pin || body.pin || "", 6);
   if (!address || !state || !city || pin.length !== 6) {
-    return { ok: false, error: "Enter the full address, including state, city, and a 6-digit PIN code." };
+    return {
+      ok: false,
+      error: "Enter the full address, including state, city, and a 6-digit PIN code.",
+    };
   }
 
   const utr = utrCheck.value;
@@ -128,6 +131,7 @@ function buildUpiDonationRecord(body) {
       donor_pin: pin,
       program_label: sanitizeText(body.program_label || body.programLabel || "", 120),
       purpose: sanitizeText(body.purpose || body.note || "", 240),
+      utr,
       payment_method: "upi_qr",
       source: "upi_qr",
       created_at: paidAtCheck.value,

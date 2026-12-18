@@ -1,6 +1,7 @@
 const { sanitizeText, NAME_MAX, EMAIL_MAX } = require("./donation");
 const {
   validateUtr,
+  normalizeUtr,
   upiPaymentId,
   validatePaidAt,
   normalizePan,
@@ -82,8 +83,7 @@ function buildManualDonationRecord(body) {
   if (!name) return { ok: false, error: "Donor name is required." };
 
   const contact = normalizeContact(body.donor_contact || body.contact || body.mobile);
-  if (contact.length !== 10)
-    return { ok: false, error: "Enter a valid 10-digit mobile number." };
+  if (contact.length !== 10) return { ok: false, error: "Enter a valid 10-digit mobile number." };
 
   const email = sanitizeText(body.donor_email || body.email || "", EMAIL_MAX).toLowerCase();
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -95,7 +95,10 @@ function buildManualDonationRecord(body) {
   const city = sanitizeText(body.donor_city || body.city || "", 80);
   const pin = sanitizeText(body.donor_pin || body.pin || "", 6);
   if (!address || !state || !city || pin.length !== 6) {
-    return { ok: false, error: "Enter the full address, including state, city, and a 6-digit PIN code." };
+    return {
+      ok: false,
+      error: "Enter the full address, including state, city, and a 6-digit PIN code.",
+    };
   }
 
   return {
@@ -123,6 +126,7 @@ function buildManualDonationRecord(body) {
       program_label: sanitizeText(body.program_label || body.programLabel || "", 120),
       purpose: sanitizeText(body.purpose || body.note || "", 240),
       payment_method: isBank ? "bank_transfer" : "upi_qr",
+      ...(isBank ? {} : { utr: refValue }),
       source,
       created_at: paidAtCheck.value,
       updated_at: new Date().toISOString(),
@@ -156,7 +160,10 @@ function buildDonorDetailUpdate(body) {
   const city = sanitizeText(body.donor_city || body.city || "", 80);
   const pin = sanitizeText(body.donor_pin || body.pin || "", 6).replace(/\D/g, "");
   if (!address || !state || !city || pin.length !== 6) {
-    return { ok: false, error: "Enter the full address, including state, city, and a 6-digit PIN code." };
+    return {
+      ok: false,
+      error: "Enter the full address, including state, city, and a 6-digit PIN code.",
+    };
   }
 
   return {
@@ -190,6 +197,13 @@ function isRazorpayStaticQrRow(row) {
 function extractUtrFromPurpose(purpose) {
   const match = String(purpose || "").match(/UTR\s+([A-Z0-9]{10,22})/i);
   return match ? match[1].toUpperCase() : "";
+}
+
+/** Column value when present, otherwise the "UTR {value}" marker still stored in purpose. */
+function resolveStoredUtr(row) {
+  const fromColumn = normalizeUtr(row && row.utr);
+  if (fromColumn.length >= 10) return fromColumn;
+  return extractUtrFromPurpose(row && row.purpose);
 }
 
 /**
@@ -231,5 +245,6 @@ module.exports = {
   isAdminEditableReceipt,
   isRazorpayStaticQrRow,
   extractUtrFromPurpose,
+  resolveStoredUtr,
   mergeQrPurpose,
 };

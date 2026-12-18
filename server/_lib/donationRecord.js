@@ -5,6 +5,8 @@
 
 const { isProduction, formatGeneralDonationLabel } = require("./donation");
 const { paidAtIstFilter } = require("./donationDateRange");
+const { extractUtrFromPurpose } = require("./manualReceipt");
+const { normalizeUtr } = require("./upiReceipt");
 const {
   isOfficialReceiptNo,
   allocateOfficialReceiptNo,
@@ -13,7 +15,39 @@ const {
 } = require("./receiptNumber");
 
 const DONATION_SELECT_FIELDS =
-  "payment_id,order_id,receipt_no,amount_paise,currency,status,donor_name,donor_father_or_husband,donor_email,donor_contact,donor_pan,donor_address,donor_state,donor_city,donor_pin,program_label,purpose,payment_method,source,created_at,receipt_email_sent_at";
+  "id,payment_id,order_id,receipt_no,amount_paise,currency,status,donor_name,donor_father_or_husband,donor_email,donor_contact,donor_pan,donor_address,donor_state,donor_city,donor_pin,program_label,purpose,payment_method,source,created_at,receipt_email_sent_at";
+
+/** False after PostgREST says the utr column is not in the schema yet. */
+let utrColumnAvailable = true;
+
+function columnUtr(value) {
+  const normalized = normalizeUtr(value);
+  if (!normalized || normalized.length < 10) return "";
+  return normalized;
+}
+
+function donationSelectList() {
+  return utrColumnAvailable ? `${DONATION_SELECT_FIELDS},utr` : DONATION_SELECT_FIELDS;
+}
+
+function isMissingUtrColumn(status, detail) {
+  const text = String(detail || "");
+  return (status === 400 || status === 404) && /utr/i.test(text) && /column|schema/i.test(text);
+}
+
+function payloadWithUtr(record) {
+  const payload = { ...record };
+  const utr = columnUtr(payload.utr);
+  if (!utrColumnAvailable || !utr) delete payload.utr;
+  else payload.utr = utr;
+  return payload;
+}
+
+function rowMatchesUtr(row, normalized) {
+  if (columnUtr(row && row.utr) === normalized) return true;
+  const fromPurpose = extractUtrFromPurpose(row && row.purpose);
+  return fromPurpose === normalized;
+}
 
 /** Extra columns from supabase/membership.sql — only written when present on the row. */
 const DONATION_MEMBERSHIP_FIELDS = ["subscription_id", "is_recurring", "frequency"];
@@ -165,12 +199,13 @@ function buildRecordFromRazorpayQr({ payment, source }) {
   const status = String(payment.status || "").toLowerCase();
   if (status !== "captured") return null;
 
-  const utr = extractPaymentUtr(payment);
+  const rawUtr = String(extractPaymentUtr(payment) || "").trim();
+  const utr = columnUtr(rawUtr);
   const vpa = String(payment.vpa || "").trim();
   const amountInr = Math.round(amountPaise / 100);
   const label = formatGeneralDonationLabel(amountInr);
   const purposeParts = ["Razorpay Static QR donation"];
-  if (utr) purposeParts.push(`UTR ${utr}`);
+  if (rawUtr) purposeParts.push(`UTR ${utr || rawUtr}`);
   if (vpa) purposeParts.push(`VPA ${vpa}`);
 
   const createdAt =
@@ -199,6 +234,7 @@ function buildRecordFromRazorpayQr({ payment, source }) {
     donor_pin: "",
     program_label: label,
     purpose: purposeParts.join(" · ").slice(0, 240),
+    ...(utr ? { utr } : {}),
     payment_method: paymentMethod,
     source: source || "razorpay_qr",
     created_at: createdAt,
@@ -236,6 +272,7 @@ function mergeDonationRows(existing, incoming) {
     donor_pin: pick("donor_pin"),
     program_label: pick("program_label"),
     purpose: pick("purpose"),
+    utr: pick("utr"),
     payment_method: pick("payment_method"),
     source: incoming.source || existing.source,
     updated_at: new Date().toISOString(),
@@ -263,6 +300,71 @@ function storeHeaders(extraPrefer) {
   };
 }
 
+async function selectDonations(filterQuery) {
+  const base = process.env.SUPABASE_URL.replace(/\/$/, "");
+  const headers = {
+    apikey: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
+    Accept: "application/json",
+  };
+  const load = (select) =>
+    fetch(`${base}/rest/v1/donations?${filterQuery}&select=${select}`, { headers });
+
+  let res = await load(donationSelectList());
+  if (!res.ok) {
+    const text = await res.text();
+    if (utrColumnAvailable && isMissingUtrColumn(res.status, text) && !/utr/i.test(filterQuery)) {
+      utrColumnAvailable = false;
+      res = await load(DONATION_SELECT_FIELDS);
+    } else if (utrColumnAvailable && isMissingUtrColumn(res.status, text)) {
+      utrColumnAvailable = false;
+      return { ok: false, missingColumn: true, status: res.status, rows: [], text };
+    } else {
+      return { ok: false, status: res.status, rows: [], text };
+    }
+  }
+
+  if (!res.ok) {
+    const text = await res.text();
+    return { ok: false, status: res.status, rows: [], text };
+  }
+
+  const rows = await res.json().catch(() => []);
+  return { ok: true, status: res.status, rows: Array.isArray(rows) ? rows : [], text: "" };
+}
+
+async function patchDonationByPaymentId(paymentId, body) {
+  const base = process.env.SUPABASE_URL.replace(/\/$/, "");
+  const url = `${base}/rest/v1/donations?payment_id=eq.${encodeURIComponent(paymentId)}`;
+  const send = (payload) =>
+    fetch(url, {
+      method: "PATCH",
+      headers: storeHeaders("return=representation"),
+      body: JSON.stringify(payload),
+    });
+
+  let payload = payloadWithUtr(body);
+  let res = await send(payload);
+  if (!res.ok && payload.utr) {
+    const text = await res.text();
+    if (isMissingUtrColumn(res.status, text)) {
+      utrColumnAvailable = false;
+      delete payload.utr;
+      res = await send(payload);
+    } else {
+      return { ok: false, status: res.status, text, row: null };
+    }
+  }
+
+  if (!res.ok) {
+    const text = await res.text();
+    return { ok: false, status: res.status, text, row: null };
+  }
+
+  const rows = await res.json().catch(() => []);
+  return { ok: true, status: res.status, text: "", row: Array.isArray(rows) ? rows[0] : null };
+}
+
 /**
  * Fetch one donation row by payment_id.
  * @returns {Promise<object|null>}
@@ -270,33 +372,20 @@ function storeHeaders(extraPrefer) {
 async function fetchDonationByPaymentId(paymentId) {
   if (!isStoreConfigured() || !paymentId) return null;
 
-  const base = process.env.SUPABASE_URL.replace(/\/$/, "");
-  const url = `${base}/rest/v1/donations?payment_id=eq.${encodeURIComponent(
-    paymentId
-  )}&select=${DONATION_SELECT_FIELDS}&limit=1`;
-
   try {
-    const res = await fetch(url, {
-      headers: {
-        apikey: process.env.SUPABASE_SERVICE_ROLE_KEY,
-        Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
-        Accept: "application/json",
-      },
-    });
-    if (!res.ok) {
+    const result = await selectDonations(`payment_id=eq.${encodeURIComponent(paymentId)}&limit=1`);
+    if (!result.ok) {
       if (!isProduction()) {
-        const text = await res.text().catch(() => "");
         // eslint-disable-next-line no-console
         console.warn("[donation] Supabase fetch failed", {
           payment_id: paymentId,
-          status: res.status,
-          details: text.slice(0, 200),
+          status: result.status,
+          details: String(result.text || "").slice(0, 200),
         });
       }
       return null;
     }
-    const rows = await res.json().catch(() => []);
-    return Array.isArray(rows) && rows[0] ? rows[0] : null;
+    return result.rows[0] || null;
   } catch (err) {
     if (!isProduction()) {
       // eslint-disable-next-line no-console
@@ -328,33 +417,20 @@ async function fetchDonationByReceiptNo(receiptNo) {
   const normalized = normalizeReceiptNo(receiptNo);
   if (!isStoreConfigured() || !normalized) return null;
 
-  const base = process.env.SUPABASE_URL.replace(/\/$/, "");
-  const url = `${base}/rest/v1/donations?receipt_no=eq.${encodeURIComponent(
-    normalized
-  )}&select=${DONATION_SELECT_FIELDS}&limit=1`;
-
   try {
-    const res = await fetch(url, {
-      headers: {
-        apikey: process.env.SUPABASE_SERVICE_ROLE_KEY,
-        Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
-        Accept: "application/json",
-      },
-    });
-    if (!res.ok) {
+    const result = await selectDonations(`receipt_no=eq.${encodeURIComponent(normalized)}&limit=1`);
+    if (!result.ok) {
       if (!isProduction()) {
-        const text = await res.text().catch(() => "");
         // eslint-disable-next-line no-console
         console.warn("[donation] Supabase fetch by receipt_no failed", {
           receipt_no: normalized,
-          status: res.status,
-          details: text.slice(0, 200),
+          status: result.status,
+          details: String(result.text || "").slice(0, 200),
         });
       }
       return null;
     }
-    const rows = await res.json().catch(() => []);
-    return Array.isArray(rows) && rows[0] ? rows[0] : null;
+    return result.rows[0] || null;
   } catch (err) {
     if (!isProduction()) {
       // eslint-disable-next-line no-console
@@ -373,42 +449,25 @@ async function fetchDonationByReceiptNo(receiptNo) {
  * @returns {Promise<{ ok: boolean, rows: object[] }>}
  */
 async function fetchDonationsByQrUtr(utr) {
-  const normalized = String(utr || "")
-    .trim()
-    .toUpperCase();
+  const normalized = columnUtr(utr);
   if (!isStoreConfigured() || !normalized) return { ok: true, rows: [] };
 
-  const base = process.env.SUPABASE_URL.replace(/\/$/, "");
-  const pattern = `*UTR ${normalized}*`.replace(/ /g, "%20");
-  const url = `${base}/rest/v1/donations?source=eq.razorpay_qr&purpose=ilike.${pattern}&select=${DONATION_SELECT_FIELDS}&limit=5`;
+  const purposeFilter = `source=eq.razorpay_qr&purpose=ilike.*UTR%20${normalized}*&limit=5`;
+  const columnFilter = `source=eq.razorpay_qr&or=(utr.eq.${normalized},purpose.ilike.*UTR%20${normalized}*)&limit=5`;
 
   try {
-    const res = await fetch(url, {
-      headers: {
-        apikey: process.env.SUPABASE_SERVICE_ROLE_KEY,
-        Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
-        Accept: "application/json",
-      },
-    });
-    if (!res.ok) {
-      const text = await res.text().catch(() => "");
+    let result = utrColumnAvailable
+      ? await selectDonations(columnFilter)
+      : await selectDonations(purposeFilter);
+    if (result.missingColumn) result = await selectDonations(purposeFilter);
+    if (!result.ok) {
       logSaveFailure("Supabase fetch by QR UTR failed", {
-        status: res.status,
-        detail: text.slice(0, 200),
+        status: result.status,
+        detail: String(result.text || "").slice(0, 200),
       });
       return { ok: false, rows: [] };
     }
-    const rows = await res.json().catch(() => []);
-    const list = Array.isArray(rows) ? rows : [];
-    const marker = `UTR ${normalized}`;
-    const exact = list.filter((row) => {
-      const purpose = String((row && row.purpose) || "").toUpperCase();
-      const at = purpose.indexOf(marker);
-      if (at < 0) return false;
-      const next = purpose.charAt(at + marker.length);
-      return !next || !/[A-Z0-9]/.test(next);
-    });
-    return { ok: true, rows: exact };
+    return { ok: true, rows: result.rows.filter((row) => rowMatchesUtr(row, normalized)) };
   } catch (err) {
     logSaveFailure("Supabase fetch by QR UTR error", {
       message: err && err.message ? err.message : String(err),
@@ -443,7 +502,7 @@ async function upsertDonationRecord(record) {
     let lastDetail = "";
 
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
-      const payload = stripUnsetMembershipFields({ ...record });
+      const payload = payloadWithUtr(stripUnsetMembershipFields({ ...record }));
       if (!isOfficialReceiptNo(payload.receipt_no)) {
         payload.receipt_no = await allocateOfficialReceiptNo({
           paidAt: payload.created_at || payload.updated_at,
@@ -475,22 +534,27 @@ async function upsertDonationRecord(record) {
         lastStatus = res.status;
         lastDetail = await res.text().catch(() => "");
 
+        if (res.status === 409 && /donations_utr_key/i.test(lastDetail)) {
+          return { saved: false, reason: "duplicate_utr" };
+        }
+
+        if (isMissingUtrColumn(res.status, lastDetail)) {
+          utrColumnAvailable = false;
+          continue;
+        }
+
         if (res.status === 409) {
           const raced = await fetchDonationByPaymentId(record.payment_id);
           if (raced) {
-            const merged = stripUnsetMembershipFields(mergeDonationRows(raced, record));
-            const patchUrl = `${base}/rest/v1/donations?payment_id=eq.${encodeURIComponent(
-              record.payment_id
-            )}`;
-            const patchRes = await fetch(patchUrl, {
-              method: "PATCH",
-              headers: storeHeaders("return=representation"),
-              body: JSON.stringify(merged),
-            });
-            if (patchRes.ok) {
-              const rows = await patchRes.json().catch(() => []);
-              const row = Array.isArray(rows) ? rows[0] : merged;
-              return { saved: true, created: false, row };
+            const merged = payloadWithUtr(
+              stripUnsetMembershipFields(mergeDonationRows(raced, record))
+            );
+            const patched = await patchDonationByPaymentId(record.payment_id, merged);
+            if (patched.ok) {
+              return { saved: true, created: false, row: patched.row || merged };
+            }
+            if (patched.text && /donations_utr_key/i.test(patched.text)) {
+              return { saved: false, reason: "duplicate_utr" };
             }
           }
           // Likely receipt_no unique collision — bump sequence and retry
@@ -522,29 +586,23 @@ async function upsertDonationRecord(record) {
     return { saved: false, reason: `store_error_${lastStatus || "retry"}` };
   }
 
-  const merged = stripUnsetMembershipFields(mergeDonationRows(existing, record));
-  const url = `${base}/rest/v1/donations?payment_id=eq.${encodeURIComponent(record.payment_id)}`;
+  const merged = payloadWithUtr(stripUnsetMembershipFields(mergeDonationRows(existing, record)));
 
   try {
-    const res = await fetch(url, {
-      method: "PATCH",
-      headers: storeHeaders("return=representation"),
-      body: JSON.stringify(merged),
-    });
-
-    if (res.ok) {
-      const rows = await res.json().catch(() => []);
-      const row = Array.isArray(rows) ? rows[0] : merged;
-      return { saved: true, created: false, row };
+    const patched = await patchDonationByPaymentId(record.payment_id, merged);
+    if (patched.ok) {
+      return { saved: true, created: false, row: patched.row || merged };
+    }
+    if (patched.text && /donations_utr_key/i.test(patched.text)) {
+      return { saved: false, reason: "duplicate_utr" };
     }
 
-    const text = await res.text().catch(() => "");
     logSaveFailure("Supabase merge patch failed", {
-      status: res.status,
+      status: patched.status,
       payment_id: record.payment_id,
-      detail: text.slice(0, 200),
+      detail: String(patched.text || "").slice(0, 200),
     });
-    return { saved: false, reason: `store_error_${res.status}` };
+    return { saved: false, reason: `store_error_${patched.status}` };
   } catch (err) {
     logSaveFailure("Supabase merge patch error", {
       payment_id: record.payment_id,
@@ -563,7 +621,6 @@ async function updateManualDonationRecord(paymentId, record) {
     return { saved: false, reason: "not_configured" };
   }
 
-  const base = process.env.SUPABASE_URL.replace(/\/$/, "");
   const patch = {
     amount_paise: Number(record.amount_paise) || 0,
     donor_name: record.donor_name || "",
@@ -581,28 +638,22 @@ async function updateManualDonationRecord(paymentId, record) {
     created_at: record.created_at,
     updated_at: new Date().toISOString(),
   };
-  const url = `${base}/rest/v1/donations?payment_id=eq.${encodeURIComponent(paymentId)}`;
+  const storedUtr = columnUtr(record.utr);
+  if (storedUtr) patch.utr = storedUtr;
 
   try {
-    const res = await fetch(url, {
-      method: "PATCH",
-      headers: storeHeaders("return=representation"),
-      body: JSON.stringify(patch),
-    });
-
-    if (res.ok) {
-      const rows = await res.json().catch(() => []);
-      const row = Array.isArray(rows) ? rows[0] : null;
-      return { saved: true, created: false, row };
+    const patched = await patchDonationByPaymentId(paymentId, patch);
+    if (patched.ok) return { saved: true, created: false, row: patched.row };
+    if (patched.text && /donations_utr_key/i.test(patched.text)) {
+      return { saved: false, reason: "duplicate_utr" };
     }
 
-    const text = await res.text().catch(() => "");
     logSaveFailure("Supabase manual update failed", {
-      status: res.status,
+      status: patched.status,
       payment_id: paymentId,
-      detail: text.slice(0, 200),
+      detail: String(patched.text || "").slice(0, 200),
     });
-    return { saved: false, reason: `store_error_${res.status}` };
+    return { saved: false, reason: `store_error_${patched.status}` };
   } catch (err) {
     logSaveFailure("Supabase manual update error", {
       payment_id: paymentId,
@@ -621,7 +672,6 @@ async function updateDonorDetails(paymentId, patch) {
     return { saved: false, reason: "not_configured" };
   }
 
-  const base = process.env.SUPABASE_URL.replace(/\/$/, "");
   const body = {
     donor_name: patch.donor_name || "",
     donor_father_or_husband: patch.donor_father_or_husband || "",
@@ -636,28 +686,19 @@ async function updateDonorDetails(paymentId, patch) {
     purpose: patch.purpose || "",
     updated_at: new Date().toISOString(),
   };
-  const url = `${base}/rest/v1/donations?payment_id=eq.${encodeURIComponent(paymentId)}`;
+  const storedUtr = columnUtr(patch.utr);
+  if (storedUtr) body.utr = storedUtr;
 
   try {
-    const res = await fetch(url, {
-      method: "PATCH",
-      headers: storeHeaders("return=representation"),
-      body: JSON.stringify(body),
-    });
+    const patched = await patchDonationByPaymentId(paymentId, body);
+    if (patched.ok) return { saved: true, created: false, row: patched.row };
 
-    if (res.ok) {
-      const rows = await res.json().catch(() => []);
-      const row = Array.isArray(rows) ? rows[0] : null;
-      return { saved: true, created: false, row };
-    }
-
-    const text = await res.text().catch(() => "");
     logSaveFailure("Supabase donor update failed", {
-      status: res.status,
+      status: patched.status,
       payment_id: paymentId,
-      detail: text.slice(0, 200),
+      detail: String(patched.text || "").slice(0, 200),
     });
-    return { saved: false, reason: `store_error_${res.status}` };
+    return { saved: false, reason: `store_error_${patched.status}` };
   } catch (err) {
     logSaveFailure("Supabase donor update error", {
       payment_id: paymentId,
@@ -784,6 +825,20 @@ async function updateDonationRecordStatus(paymentId, patch) {
   }
 }
 
+/** Donations by primary key. Ids are integers from this table, never caller text. */
+async function fetchDonationsByIds(ids) {
+  const unique = [
+    ...new Set(
+      (Array.isArray(ids) ? ids : [])
+        .map((id) => Number(id))
+        .filter((id) => Number.isInteger(id) && id > 0)
+    ),
+  ].slice(0, 40);
+  if (!isStoreConfigured() || !unique.length) return [];
+  const result = await selectDonations(`id=in.(${unique.join(",")})`);
+  return result.ok ? result.rows : [];
+}
+
 /**
  * List captured donations for a donor email or mobile (newest first).
  * @returns {Promise<object[]>}
@@ -798,7 +853,7 @@ async function fetchDonationsByContact(contact, limit = 25, range = null) {
       ? `donor_email=eq.${encodeURIComponent(contact.value)}`
       : `donor_contact=eq.${encodeURIComponent(contact.value)}`;
   const selectFields =
-    "payment_id,receipt_no,amount_paise,currency,status,program_label,purpose,source,created_at";
+    "id,payment_id,receipt_no,amount_paise,currency,status,program_label,purpose,source,created_at,receipt_email_sent_at";
 
   const url =
     `${base}/rest/v1/donations?${filter}&status=eq.captured` +
@@ -838,6 +893,7 @@ async function fetchDonationsByContact(contact, limit = 25, range = null) {
 }
 
 const DATE_LIST_FIELDS = [
+  "id",
   "payment_id",
   "receipt_no",
   "amount_paise",
@@ -847,6 +903,7 @@ const DATE_LIST_FIELDS = [
   "purpose",
   "source",
   "created_at",
+  "receipt_email_sent_at",
   "paid_at_ist",
 ].join(",");
 
@@ -915,6 +972,7 @@ module.exports = {
   fetchDonationByPaymentId,
   fetchDonationByReceiptNo,
   fetchDonationsByQrUtr,
+  fetchDonationsByIds,
   fetchDonationsByContact,
   fetchDonationsByPaidAtRange,
   isReceiptInPaidAtRange,

@@ -70,9 +70,10 @@ function verifyAdminSecret(req, body) {
 }
 
 function qrDonorPatch(existing, donorUpdate) {
-  const utr = extractUtrFromPurpose(existing.purpose);
+  const utr = String(existing.utr || "").trim() || extractUtrFromPurpose(existing.purpose);
   const patch = { ...donorUpdate.patch };
   patch.purpose = mergeQrPurpose(existing.purpose, patch.purpose, utr);
+  if (utr) patch.utr = utr;
   if (!String(patch.program_label || "").trim()) {
     patch.program_label = existing.program_label || "";
   }
@@ -161,7 +162,8 @@ module.exports = async function handler(req, res) {
     }
     if (isAdminEditableReceipt(existing) && !isRazorpayStaticQrRow(existing)) {
       return res.status(400).json({
-        error: "This receipt is for a UPI or bank transfer. Choose UPI or Bank transfer, then update it.",
+        error:
+          "This receipt is for a UPI or bank transfer. Choose UPI or Bank transfer, then update it.",
       });
     }
     if (String(existing.status || "").toLowerCase() !== "captured") {
@@ -214,7 +216,8 @@ module.exports = async function handler(req, res) {
     }
     if (found.rows.length > 1) {
       return res.status(409).json({
-        error: "More than one QR payment uses this UTR. Find that receipt with its Razorpay payment ID instead.",
+        error:
+          "More than one QR payment uses this UTR. Find that receipt with its Razorpay payment ID instead.",
       });
     }
     qrMatch = found.rows[0] || null;
@@ -232,7 +235,8 @@ module.exports = async function handler(req, res) {
     }
     if (!updating && String(qrMatch.donor_name || "").trim()) {
       return res.status(409).json({
-        error: "This QR payment already has donor details. Update that receipt instead of creating a new one.",
+        error:
+          "This QR payment already has donor details. Update that receipt instead of creating a new one.",
         payment_id: qrMatch.payment_id,
         receipt_no: qrMatch.receipt_no || null,
       });
@@ -277,6 +281,11 @@ module.exports = async function handler(req, res) {
   }
 
   const saved = await upsertDonationRecord(built.record);
+  if (saved.reason === "duplicate_utr") {
+    return res.status(409).json({
+      error: "A receipt was already issued for this transaction reference.",
+    });
+  }
   if (!saved.saved) {
     if (!isProduction()) {
       return res.status(502).json({

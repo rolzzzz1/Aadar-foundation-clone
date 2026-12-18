@@ -26,6 +26,7 @@ import LanguageSelector from "components/language-selector";
 import MKButton from "components/MKButton";
 import aadarLogo from "assets/images/logos/logo-aadar.jpg";
 import AdminReceiptDateFilter from "pages/AdminDonationReceipt/AdminReceiptDateFilter";
+import EmailDeliveryNote from "pages/AdminDonationReceipt/EmailDeliveryNote";
 import { formatApiErrorMessage } from "utils/api";
 import { formatCalendarDate } from "utils/adminDateRange";
 import { formatInr } from "utils/receiptFormat";
@@ -124,6 +125,9 @@ function withDateRange(body, range) {
 function lookupErrorMessage(err, t) {
   if (err?.code === "no_donations_in_range") return t("adminPortal.noDonationsInRange");
   if (err?.code === "invalid_date_range") return t("adminPortal.dateRangeInvalid");
+  if (err?.code === "no_email_failures") return t("adminPortal.emailNoFailures");
+  if (err?.code === "email_tracking_unavailable") return t("adminPortal.emailTrackingUnavailable");
+  if (err?.code === "duplicate_request") return t("adminPortal.emailAlreadySending");
   return (err && err.message) || t("adminPortal.lookupFailed");
 }
 
@@ -155,6 +159,9 @@ export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, ad
   const [dateReset, setDateReset] = useState(0);
   const [dateTruncated, setDateTruncated] = useState(false);
   const [donationsList, setDonationsList] = useState(null);
+  const [listKind, setListKind] = useState("search");
+  const [notice, setNotice] = useState("");
+  const [emailDelivery, setEmailDelivery] = useState(null);
   const [busy, setBusy] = useState(false);
   const [emailBusy, setEmailBusy] = useState(false);
   const [error, setError] = useState("");
@@ -178,6 +185,9 @@ export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, ad
     setEmailTarget("");
     setSendToEmail("");
     setDonationsList(null);
+    setListKind("search");
+    setNotice("");
+    setEmailDelivery(null);
     setDateTruncated(false);
   };
 
@@ -212,9 +222,10 @@ export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, ad
       const sentTo = result?.email || donorEmail;
       const receiptNo = result?.receipt_no || record.receiptNo || "";
       setEmailMsg(t("adminPortal.emailSentTo", { receiptNo, email: sentTo }));
+      if (result?.email_delivery) setEmailDelivery(result.email_delivery);
     } catch (err) {
       setEmailMsg("");
-      setError((err && err.message) || t("adminPortal.emailSendFailed"));
+      setError(lookupErrorMessage(err, t));
     } finally {
       setEmailBusy(false);
       setEmailTarget("");
@@ -247,12 +258,41 @@ export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, ad
       const sentTo = result?.email || sendToCheck.value;
       const receiptNo = result?.receipt_no || record.receiptNo || "";
       setEmailMsg(t("adminPortal.emailSentTo", { receiptNo, email: sentTo }));
+      if (result?.email_delivery) setEmailDelivery(result.email_delivery);
     } catch (err) {
       setEmailMsg("");
-      setError((err && err.message) || t("adminPortal.emailSendFailed"));
+      setError(lookupErrorMessage(err, t));
     } finally {
       setEmailBusy(false);
       setEmailTarget("");
+    }
+  };
+
+  const handleFailedEmails = async () => {
+    resetResult();
+    setBusy(true);
+    try {
+      const result = await postAdminLookup(
+        { mode: "email_failures", locale: receiptLocale },
+        { secret: adminSecret, username: adminUsername }
+      );
+      const rows = result?.donations;
+      if (!Array.isArray(rows) || rows.length === 0) {
+        setListKind("email_failures");
+        setNotice(t("adminPortal.emailNoFailures"));
+        return;
+      }
+      setListKind("email_failures");
+      setDonationsList(rows);
+    } catch (err) {
+      if (err?.code === "no_email_failures") {
+        setListKind("email_failures");
+        setNotice(t("adminPortal.emailNoFailures"));
+        return;
+      }
+      setError(lookupErrorMessage(err, t));
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -309,6 +349,7 @@ export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, ad
         );
         if (!result?.record) throw new Error(t("adminPortal.receiptNotFound"));
         setRecord(result.record);
+        setEmailDelivery(result.email_delivery || null);
         return;
       }
 
@@ -379,6 +420,7 @@ export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, ad
       );
       if (!result?.record) throw new Error(t("adminPortal.receiptNotFound"));
       setRecord(result.record);
+      setEmailDelivery(result.email_delivery || null);
       setDonationsList(null);
     } catch (err) {
       setError((err && err.message) || t("adminPortal.receiptNotFound"));
@@ -437,6 +479,8 @@ export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, ad
           <Box sx={{ mb: 2 }}>
             <DonationReceiptSheet record={record} logoSrc={aadarLogo} />
           </Box>
+
+          <EmailDeliveryNote delivery={emailDelivery} locale={receiptLocale} />
 
           <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
             <MKButton
@@ -687,7 +731,25 @@ export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, ad
             </Stack>
           </Box>
 
+          <MKButton
+            type="button"
+            variant="outlined"
+            color="success"
+            disabled={busy}
+            onClick={handleFailedEmails}
+            sx={{
+              textTransform: "none",
+              fontWeight: 700,
+              borderRadius: "12px",
+              borderColor: "#2e7d32",
+              color: "#174f28",
+            }}
+          >
+            {t("adminPortal.emailFailedOnly")}
+          </MKButton>
+
           {error ? <Alert severity="error">{error}</Alert> : null}
+          {notice ? <Alert severity="info">{notice}</Alert> : null}
 
           {donationsList?.length ? (
             <Box>
@@ -695,7 +757,9 @@ export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, ad
                 ref={donationsHeadingRef}
                 sx={{ fontWeight: 800, color: "#1f2a44", mb: 0.5, fontSize: "0.9375rem" }}
               >
-                {t("adminPortal.donationsFound")}
+                {listKind === "email_failures"
+                  ? t("adminPortal.emailFailuresTitle")
+                  : t("adminPortal.donationsFound")}
               </Typography>
               {appliedRange ? (
                 <Typography sx={{ color: "#174f28", fontWeight: 600, mb: 1.25 }} variant="body2">
@@ -732,6 +796,18 @@ export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, ad
                         {formatPaidAt(item.paidAt, receiptLocale)}
                         {item.programLabel ? ` · ${item.programLabel}` : ""}
                       </Typography>
+                      {item.utr ? (
+                        <Typography
+                          sx={{
+                            fontSize: "0.75rem",
+                            color: "rgba(31,42,68,0.55)",
+                            mt: 0.25,
+                            wordBreak: "break-all",
+                          }}
+                        >
+                          {t("adminPortal.upiRef")}: {item.utr}
+                        </Typography>
+                      ) : null}
                       {item.receiptNo ? (
                         <Typography
                           sx={{
@@ -755,6 +831,11 @@ export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, ad
                           {item.paymentId}
                         </Typography>
                       ) : null}
+                      <EmailDeliveryNote
+                        delivery={item.emailDelivery}
+                        locale={receiptLocale}
+                        compact
+                      />
                     </Box>
                     <MKButton
                       variant="outlined"

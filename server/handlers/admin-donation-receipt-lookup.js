@@ -20,12 +20,18 @@ const { applyRateLimit, LIMITS } = require("../_lib/rateLimit");
 const { parseDateRange } = require("../_lib/donationDateRange");
 const { parseContactLookup } = require("../_lib/receiptContact");
 const { trySendReceiptEmail, isEmailConfigured } = require("../_lib/receiptEmail");
+const {
+  fetchEmailSummaries,
+  emailDeliveryForPayment,
+  fetchDonationsWithFailedEmail,
+} = require("../_lib/receiptEmailAttempts");
 const { validateUtr, upiPaymentId } = require("../_lib/upiReceipt");
 const {
   validateBankRef,
   bankPaymentId,
   isAdminEditableReceipt,
   isRazorpayStaticQrRow,
+  resolveStoredUtr,
 } = require("../_lib/manualReceipt");
 
 const MAX_BODY_BYTES = 2 * 1024;
@@ -72,6 +78,15 @@ function verifyAdminSecret(req, body) {
   return { ok: true };
 }
 
+async function summarizeRows(rows) {
+  const list = Array.isArray(rows) ? rows : [];
+  const summaries = await fetchEmailSummaries(list);
+  return list.map((row) => {
+    const summary = summaries.get(Number(row && row.id));
+    return summary ? { ...summarizeRow(row), emailDelivery: summary } : summarizeRow(row);
+  });
+}
+
 function summarizeRow(row) {
   return {
     paymentId: row.payment_id || "",
@@ -81,6 +96,7 @@ function summarizeRow(row) {
     paidAt: row.created_at || "",
     programLabel: row.program_label || "",
     purpose: row.purpose || "",
+    utr: resolveStoredUtr(row),
     source: row.source || "",
   };
 }
@@ -170,7 +186,7 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({
         ok: true,
         mode: "date_range",
-        donations: rows.map(summarizeRow),
+        donations: await summarizeRows(rows),
         truncated: rows.length >= 25,
       });
     }
@@ -196,7 +212,7 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({
         ok: true,
         mode: "mobile",
-        donations: rows.map(summarizeRow),
+        donations: await summarizeRows(rows),
       });
     }
 
@@ -221,7 +237,7 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({
         ok: true,
         mode: "email",
-        donations: rows.map(summarizeRow),
+        donations: await summarizeRows(rows),
       });
     }
 
@@ -245,8 +261,9 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({
         ok: true,
         mode: "receipt_no",
-        donations: [summarizeRow(row)],
+        donations: await summarizeRows([row]),
         record: donationRowToReceiptRecord(row, { locale }),
+        email_delivery: await emailDeliveryForPayment(row.payment_id),
       });
     }
 
@@ -265,6 +282,7 @@ module.exports = async function handler(req, res) {
         ok: true,
         mode: "payment_id",
         record: donationRowToReceiptRecord(row, { locale }),
+        email_delivery: await emailDeliveryForPayment(row.payment_id),
       });
     }
 
@@ -310,6 +328,33 @@ module.exports = async function handler(req, res) {
         payment_id: row.payment_id,
         receipt_no: row.receipt_no || null,
         record: donationRowToReceiptRecord(row, { locale }),
+        email_delivery: await emailDeliveryForPayment(row.payment_id),
+      });
+    }
+
+    if (mode === "email_failures") {
+      const found = await fetchDonationsWithFailedEmail();
+      if (!found.ok && found.reason === "not_ready") {
+        return res.status(503).json({
+          error: "Receipt email tracking is not available yet.",
+          code: "email_tracking_unavailable",
+        });
+      }
+      if (!found.ok) {
+        return res.status(502).json({
+          error: "Could not look up receipt emails right now. Please try again.",
+        });
+      }
+      if (!found.rows.length) {
+        return res.status(404).json({
+          error: "No failed receipt emails.",
+          code: "no_email_failures",
+        });
+      }
+      return res.status(200).json({
+        ok: true,
+        mode: "email_failures",
+        donations: await summarizeRows(found.rows),
       });
     }
 
@@ -362,7 +407,15 @@ module.exports = async function handler(req, res) {
           not_captured: "Only a completed payment can be emailed.",
           missing_row: "Receipt not found.",
           send_failed: "Could not send the receipt email. Please try again.",
+          duplicate_request: "A receipt email is already being sent for this donation.",
         };
+        if (reason === "duplicate_request") {
+          return res.status(409).json({
+            error: messages.duplicate_request,
+            reason,
+            code: "duplicate_request",
+          });
+        }
         const base = messages[reason] || "Could not send the receipt email.";
         const detail = emailResult.detail ? String(emailResult.detail).slice(0, 240) : "";
         return res.status(502).json({
@@ -379,6 +432,7 @@ module.exports = async function handler(req, res) {
         payment_id: row.payment_id,
         receipt_no: row.receipt_no || null,
         resend_id: emailResult.id || null,
+        email_delivery: await emailDeliveryForPayment(row.payment_id),
       });
     }
 

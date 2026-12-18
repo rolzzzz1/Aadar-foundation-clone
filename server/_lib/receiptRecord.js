@@ -1,4 +1,5 @@
 const { sanitizeText, NAME_MAX } = require("./donation");
+const { resolveStoredUtr } = require("./manualReceipt");
 
 function isCapturedStatus(status) {
   return String(status || "").toLowerCase() === "captured";
@@ -37,6 +38,7 @@ function donationRowToReceiptRecord(row, options = {}) {
     orderId: row.order_id || "",
     receiptNo: row.receipt_no || "",
     purpose: row.purpose || "",
+    utr: resolveStoredUtr(row),
     programLabel: row.program_label || "",
     paymentMethod: String(row.payment_method || "").toLowerCase(),
     paidAt: row.created_at || new Date().toISOString(),

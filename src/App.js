@@ -15,6 +15,7 @@ import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
 import theme from "assets/theme";
 
 import DeferredVitals from "components/DeferredVitals";
+import GoogleAnalytics from "components/GoogleAnalytics";
 import PageLoadingFallback from "components/PageLoadingFallback";
 import MobileHomeFallback from "components/MobileHomeFallback";
 import AdminAccessGate from "components/AdminAccessGate";
@@ -496,6 +497,7 @@ export default function App() {
           </Box>
         )}
         <DeferredVitals />
+        <GoogleAnalytics />
       </ThemeProvider>
     </ErrorBoundary>
   );

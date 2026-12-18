@@ -586,7 +586,7 @@ function DonateGivingBody({
                   onChange={(e) => {
                     const v = sanitizeAmountInput(e.target.value);
                     setCustomAmount(v);
-                    if (v) setSelectedAmount(Number(v));
+                    if (Number(v) > 0) setSelectedAmount(Number(v));
                   }}
                   placeholder={donatePage.enterCustomAmount}
                   variant="outlined"

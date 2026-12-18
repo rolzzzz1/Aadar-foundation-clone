@@ -814,9 +814,11 @@
       "addressTooShort": "Enter house no., street, locality, or landmark.",
       "stateRequired": "State is required.",
       "cityRequired": "City is required.",
+      "cityInvalid": "Enter a valid city name.",
       "selectStateFirst": "Select a state first.",
       "pinRequired": "PIN code is required.",
       "pinInvalid": "Enter a 6-digit PIN code.",
+      "pinInvalidFormat": "Enter a valid 6-digit PIN code.",
       "panRequired": "PAN is required.",
       "panLength": "PAN must be 10 characters, for example ABCDE1234F.",
       "panInvalid": "Enter a valid PAN (e.g. ABCDE1234F)."
@@ -1210,6 +1212,19 @@
     "validationPaidAt": "Payment date is required.",
     "validationPan80g": "PAN is required for the 80G receipt.",
     "retrieveMenuDesc": "Search and retrieve existing donation receipts.",
-    "createMenuDesc": "Create a new donation receipt."
+    "createMenuDesc": "Create a new donation receipt.",
+    "emailDelivery": "Receipt email",
+    "emailStatusSent": "Sent",
+    "emailStatusFailed": "Failed",
+    "emailStatusNotSent": "Not sent",
+    "emailAttemptCount": "Attempts: {{count}}",
+    "emailLatestAttempt": "Latest attempt: {{date}}",
+    "emailFailureReason": "Reason: {{reason}}",
+    "emailPreviouslySent": "A receipt email was already delivered on {{date}}.",
+    "emailFailedOnly": "Failed receipt emails",
+    "emailNoFailures": "No failed receipt emails.",
+    "emailAlreadySending": "A receipt email is already being sent for this donation.",
+    "emailFailuresTitle": "Receipt emails that failed",
+    "emailTrackingUnavailable": "Receipt email tracking is not available yet."
   }
 }

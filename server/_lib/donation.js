@@ -128,11 +128,19 @@ const NAME_REGEX = /^[\p{L}\p{M}\s'.-]{2,}$/u;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_REGEX_IN = /^[6-9]\d{9}$/;
 const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
+const CITY_REGEX = /^[\p{L}\p{M}\d\s'.-]{2,}$/u;
+
+function hasAtLeastTwoLetters(value) {
+  const letters = String(value).match(/\p{L}/gu);
+  return Boolean(letters && letters.length >= 2);
+}
 
 function validateName(input) {
   const s = sanitizeText(input, NAME_MAX);
   if (!s) return { ok: false, value: "", error: "Name is required." };
-  if (s.length < 2) return { ok: false, value: s, error: "Enter the full name." };
+  if (s.length < 2 || !hasAtLeastTwoLetters(s)) {
+    return { ok: false, value: s, error: "Enter the full name." };
+  }
   if (!NAME_REGEX.test(s)) {
     return { ok: false, value: s, error: "Use only letters, spaces, and hyphens in the name." };
   }
@@ -142,26 +150,45 @@ function validateName(input) {
 function validateFatherOrHusbandName(input) {
   const s = sanitizeText(input, NAME_MAX);
   if (!s) return { ok: false, value: "", error: "Father's / husband's name is required." };
-  if (s.length < 2) return { ok: false, value: s, error: "Enter the full name." };
+  if (s.length < 2 || !hasAtLeastTwoLetters(s)) {
+    return { ok: false, value: s, error: "Enter the full name." };
+  }
   if (!NAME_REGEX.test(s)) {
     return { ok: false, value: s, error: "Use only letters, spaces, and hyphens in the name." };
   }
   return { ok: true, value: s };
 }
 
+function isPlausibleEmail(value) {
+  if (!EMAIL_REGEX.test(value) || value.includes("..")) return false;
+  const at = value.indexOf("@");
+  const local = value.slice(0, at);
+  const domain = value.slice(at + 1);
+  if (!local || !domain || local.startsWith(".") || local.endsWith(".")) return false;
+  if (domain.startsWith(".") || domain.endsWith(".") || domain.startsWith("-")) return false;
+  return true;
+}
+
 function validateEmail(input) {
   const s = sanitizeText(input, EMAIL_MAX).toLowerCase();
   if (!s) return { ok: false, value: "", error: "Email is required." };
-  if (!EMAIL_REGEX.test(s)) {
+  if (!isPlausibleEmail(s)) {
     return { ok: false, value: s, error: "Enter a valid email address." };
   }
   return { ok: true, value: s };
 }
 
+function normalizeIndianMobileDigits(input) {
+  let digits = String(input ?? "").replace(/\D/g, "");
+  if (digits.startsWith("0091") && digits.length > PHONE_LEN) digits = digits.slice(4);
+  else if (digits.startsWith("091") && digits.length > PHONE_LEN) digits = digits.slice(3);
+  else if (digits.startsWith("91") && digits.length > PHONE_LEN) digits = digits.slice(2);
+  else if (digits.startsWith("0") && digits.length > PHONE_LEN) digits = digits.slice(1);
+  return digits.slice(0, PHONE_LEN);
+}
+
 function validateContactIN(input) {
-  const digits = String(input ?? "")
-    .replace(/\D/g, "")
-    .slice(-PHONE_LEN);
+  const digits = normalizeIndianMobileDigits(input);
   if (!digits) return { ok: false, value: "", error: "Mobile number is required." };
   if (!PHONE_REGEX_IN.test(digits)) {
     return { ok: false, value: digits, error: "Enter a valid 10-digit mobile number." };
@@ -172,7 +199,9 @@ function validateContactIN(input) {
 function validateAddressLine(input) {
   const s = sanitizeText(input, ADDRESS_MAX);
   if (!s) return { ok: false, value: "", error: "Address is required." };
-  if (s.length < 5) return { ok: false, value: s, error: "Enter house number, street, locality, or landmark." };
+  if (s.length < 5 || !/[\p{L}\p{N}]/u.test(s)) {
+    return { ok: false, value: s, error: "Enter house no., street, locality, or landmark." };
+  }
   return { ok: true, value: s };
 }
 
@@ -182,12 +211,24 @@ function validateRequiredSelection(input, fieldLabel) {
   return { ok: true, value: s };
 }
 
+function validateCity(input) {
+  const s = sanitizeText(input, 80);
+  if (!s) return { ok: false, value: "", error: "City is required." };
+  if (!CITY_REGEX.test(s) || !hasAtLeastTwoLetters(s)) {
+    return { ok: false, value: s, error: "Enter a valid city name." };
+  }
+  return { ok: true, value: s };
+}
+
 function validatePinIn(input) {
   const d = String(input ?? "")
     .replace(/\D/g, "")
     .slice(0, 6);
   if (!d) return { ok: false, value: "", error: "PIN code is required." };
   if (d.length !== 6) return { ok: false, value: d, error: "Enter a 6-digit PIN code." };
+  if (!/^[1-9]\d{5}$/.test(d)) {
+    return { ok: false, value: d, error: "Enter a valid 6-digit PIN code." };
+  }
   return { ok: true, value: d };
 }
 
@@ -237,7 +278,7 @@ function validateOrderNotes(rawNotes) {
   const state = validateRequiredSelection(incoming.donor_state, "State");
   if (!state.ok) return { ok: false, error: state.error };
 
-  const city = validateRequiredSelection(incoming.donor_city, "City");
+  const city = validateCity(incoming.donor_city);
   if (!city.ok) return { ok: false, error: city.error };
 
   const pin = validatePinIn(incoming.donor_pin);
@@ -470,4 +511,5 @@ module.exports = {
   applySecurityHeaders,
   formatRazorpayError,
   validateEmail,
+  normalizeIndianMobileDigits,
 };

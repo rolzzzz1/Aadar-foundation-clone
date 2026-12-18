@@ -47,9 +47,14 @@ import getRoutes from "routes1";
 import getFooterRoutes from "footer.routes1";
 import {
   DONATE_PAGE_PATH,
+  normalizeIndianMobileDigits,
+  sanitizeAmountInput,
   validateAddressLine,
+  validateCity,
   validateContactIN,
   validateEmail,
+  validateFatherOrHusbandName,
+  validateName,
   validatePan,
   validatePinIn,
 } from "utils/donation";
@@ -752,25 +757,25 @@ export default function DonationReceiptRetrievePage() {
     setBankError("");
     setBankSuccess("");
 
-    const name = String(bankForm.name || "").trim();
-    const father = String(bankForm.fatherOrHusbandName || "").trim();
+    const nameCheck = validateName(bankForm.name);
+    const fatherCheck = validateFatherOrHusbandName(bankForm.fatherOrHusbandName);
     const emailCheck = validateEmail(bankForm.email);
     const mobileCheck = validateContactIN(bankForm.mobile);
     const panCheck = validatePan(bankForm.pan);
     const addressCheck = validateAddressLine(bankForm.address);
-    const city = String(bankForm.city || "").trim();
+    const cityCheck = validateCity(bankForm.city);
     const state = String(bankForm.state || "").trim();
     const pinCheck = validatePinIn(bankForm.pin);
     const amount = Math.round(Number(bankForm.amountInr));
     const utr = String(bankForm.transactionRef || "").trim();
 
     if (
-      !name ||
-      !father ||
+      !nameCheck.ok ||
+      !fatherCheck.ok ||
       !emailCheck.ok ||
       !mobileCheck.ok ||
       !addressCheck.ok ||
-      !city ||
+      !cityCheck.ok ||
       !state ||
       !pinCheck.ok ||
       !Number.isFinite(amount) ||
@@ -798,13 +803,13 @@ export default function DonationReceiptRetrievePage() {
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         credentials: "same-origin",
         body: JSON.stringify({
-          name,
-          father_or_husband_name: father,
+          name: nameCheck.value,
+          father_or_husband_name: fatherCheck.value,
           email: emailCheck.value,
           mobile: mobileCheck.value,
           pan: panCheck.value,
           address: addressCheck.value,
-          city,
+          city: cityCheck.value,
           state,
           pin: pinCheck.value,
           amount_inr: amount,
@@ -1265,7 +1270,14 @@ export default function DonationReceiptRetrievePage() {
             <TextField
               label={copy.mobile || "Mobile number"}
               value={bankForm.mobile}
-              onChange={updateBankField("mobile")}
+              onChange={(event) => {
+                setBankForm((prev) => ({
+                  ...prev,
+                  mobile: normalizeIndianMobileDigits(event.target.value),
+                }));
+                setBankError("");
+                setBankSuccess("");
+              }}
               placeholder="9826441863"
               type="tel"
               fullWidth
@@ -1328,9 +1340,15 @@ export default function DonationReceiptRetrievePage() {
             <TextField
               label={copy.amount || "Amount (₹)"}
               value={bankForm.amountInr}
-              onChange={updateBankField("amountInr")}
-              type="number"
-              inputProps={{ min: 1, step: 1 }}
+              onChange={(event) => {
+                setBankForm((prev) => ({
+                  ...prev,
+                  amountInr: sanitizeAmountInput(event.target.value),
+                }));
+                setBankError("");
+                setBankSuccess("");
+              }}
+              inputProps={{ inputMode: "numeric", pattern: "[0-9]*", maxLength: 6 }}
               fullWidth
               required
               disabled={bankBusy}
@@ -1374,7 +1392,16 @@ export default function DonationReceiptRetrievePage() {
             <TextField
               label={copy.pin || "PIN code"}
               value={bankForm.pin}
-              onChange={updateBankField("pin")}
+              onChange={(event) => {
+                setBankForm((prev) => ({
+                  ...prev,
+                  pin: String(event.target.value || "")
+                    .replace(/\D/g, "")
+                    .slice(0, 6),
+                }));
+                setBankError("");
+                setBankSuccess("");
+              }}
               fullWidth
               required
               disabled={bankBusy}

@@ -814,9 +814,11 @@
       "addressTooShort": "मकान नं., गली, इलाका या लैंडमार्क दर्ज करें।",
       "stateRequired": "राज्य आवश्यक है।",
       "cityRequired": "शहर आवश्यक है।",
+      "cityInvalid": "मान्य शहर का नाम दर्ज करें।",
       "selectStateFirst": "पहले राज्य चुनें।",
       "pinRequired": "पिन कोड आवश्यक है।",
       "pinInvalid": "6 अंकों का पिन कोड दर्ज करें।",
+      "pinInvalidFormat": "मान्य 6 अंकों का पिन कोड दर्ज करें।",
       "panRequired": "PAN आवश्यक है।",
       "panLength": "PAN 10 अक्षरों का होना चाहिए, जैसे ABCDE1234F।",
       "panInvalid": "मान्य PAN दर्ज करें (उदा. ABCDE1234F)।"
@@ -1249,6 +1251,19 @@
     "updatingReceipt": "सहेजा जा रहा है…",
     "updateFailed": "यह रसीद अपडेट नहीं हो सकी। विवरण जाँचकर फिर प्रयास करें।",
     "receiptUpdatedReview": "रसीद {{receiptNo}} अपडेट हो गई। नीचे जाँचें, और विवरण सही हों तो ईमेल करें।",
-    "updateAnother": "एक और रसीद अपडेट करें"
+    "updateAnother": "एक और रसीद अपडेट करें",
+    "emailDelivery": "रसीद ईमेल",
+    "emailStatusSent": "भेज दिया गया",
+    "emailStatusFailed": "नहीं पहुँचा",
+    "emailStatusNotSent": "अभी नहीं भेजा गया",
+    "emailAttemptCount": "प्रयास: {{count}}",
+    "emailLatestAttempt": "आखिरी प्रयास: {{date}}",
+    "emailFailureReason": "कारण: {{reason}}",
+    "emailPreviouslySent": "रसीद पहले {{date}} को भेजी जा चुकी है।",
+    "emailFailedOnly": "नहीं पहुँचे रसीद ईमेल",
+    "emailNoFailures": "कोई असफल रसीद ईमेल नहीं मिला।",
+    "emailAlreadySending": "इस दान की रसीद ईमेल अभी भेजी जा रही है।",
+    "emailFailuresTitle": "रसीद ईमेल जो नहीं पहुँचे",
+    "emailTrackingUnavailable": "रसीद ईमेल की ट्रैकिंग अभी तैयार नहीं है।"
   }
 }

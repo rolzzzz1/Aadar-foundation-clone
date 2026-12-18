@@ -21,6 +21,7 @@ import DonationReceiptSheet from "components/DonationReceiptSheet";
 import LanguageSelector from "components/language-selector";
 import MKButton from "components/MKButton";
 import aadarLogo from "assets/images/logos/logo-aadar.jpg";
+import EmailDeliveryNote from "pages/AdminDonationReceipt/EmailDeliveryNote";
 import { formatApiErrorMessage, getApiUrl } from "utils/api";
 import {
   validateAddressLine,
@@ -82,7 +83,11 @@ async function postAdmin(path, body, { secret, username }) {
     body: JSON.stringify({ ...body, secret, username }),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(formatApiErrorMessage(data, res.status));
+  if (!res.ok) {
+    const err = new Error(formatApiErrorMessage(data, res.status));
+    err.code = data.code || "";
+    throw err;
+  }
   return data;
 }
 
@@ -91,11 +96,13 @@ function formFromRecord(record, paymentMethod) {
   const digits = String(donor.contact || "").replace(/\D/g, "");
   const paymentId = String(record?.paymentId || "");
   const donorOnly = paymentMethod === "razorpay";
-  const transactionRef = donorOnly ? paymentId : paymentId.replace(/^(upi_|bank_)/i, "");
+  const utr = String(record?.utr || "").trim();
+  const transactionRef = donorOnly ? paymentId : utr || paymentId.replace(/^(upi_|bank_)/i, "");
   return {
     paymentMethod,
     donorOnly,
     paymentId,
+    utr,
     transactionRef,
     receiptNo: record?.receiptNo || "",
     amountInr: record?.amountInr ? String(record.amountInr) : "",
@@ -116,7 +123,8 @@ function formFromRecord(record, paymentMethod) {
 }
 
 export default function AdminReceiptUpdate({ onBack, onLogout, adminSecret, adminUsername }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const receiptLocale = i18n.language === "hi" ? "hi" : "en";
   const [lookup, setLookup] = useState(emptyLookup);
   const [form, setForm] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -124,6 +132,7 @@ export default function AdminReceiptUpdate({ onBack, onLogout, adminSecret, admi
   const [emailTarget, setEmailTarget] = useState("");
   const [sendToEmail, setSendToEmail] = useState("");
   const [emailMsg, setEmailMsg] = useState("");
+  const [emailDelivery, setEmailDelivery] = useState(null);
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
 
@@ -149,6 +158,7 @@ export default function AdminReceiptUpdate({ onBack, onLogout, adminSecret, admi
     setEmailMsg("");
     setSendToEmail("");
     setEmailTarget("");
+    setEmailDelivery(null);
   };
 
   const handleFind = async (event) => {
@@ -188,6 +198,7 @@ export default function AdminReceiptUpdate({ onBack, onLogout, adminSecret, admi
         setError(t("adminPortal.useManualTab"));
         return;
       }
+      setEmailDelivery(response.email_delivery || null);
       const loaded = formFromRecord(response.record, lookup.paymentMethod);
       if (!isRazorpay) loaded.transactionRef = ref;
       if (paymentId.startsWith("pay_")) loaded.qrLinked = true;
@@ -275,9 +286,14 @@ export default function AdminReceiptUpdate({ onBack, onLogout, adminSecret, admi
       const sentTo = response.email || toEmail || donorEmail;
       const receiptNo = response.receipt_no || result.receipt_no || previewRecord.receiptNo || "";
       setEmailMsg(t("adminPortal.emailSentTo", { receiptNo, email: sentTo }));
+      if (response?.email_delivery) setEmailDelivery(response.email_delivery);
     } catch (err) {
       setEmailMsg("");
-      setError((err && err.message) || t("adminPortal.emailSendFailed"));
+      setError(
+        err?.code === "duplicate_request"
+          ? t("adminPortal.emailAlreadySending")
+          : (err && err.message) || t("adminPortal.emailSendFailed")
+      );
     } finally {
       setEmailBusy(false);
       setEmailTarget("");
@@ -422,6 +438,7 @@ export default function AdminReceiptUpdate({ onBack, onLogout, adminSecret, admi
           onSubmit={handleSave}
           sx={{ p: { xs: 2.5, sm: 3 }, borderRadius: "18px" }}
         >
+          <EmailDeliveryNote delivery={emailDelivery} locale={receiptLocale} />
           <Alert severity="info" sx={{ mb: 2.5 }}>
             {t(
               form.donorOnly || form.qrLinked
@@ -460,6 +477,17 @@ export default function AdminReceiptUpdate({ onBack, onLogout, adminSecret, admi
                 sx={fieldSx}
               />
             </Grid>
+            {form.donorOnly && form.utr ? (
+              <Grid item xs={12} md={6}>
+                <TextField
+                  label={t("adminPortal.upiRef")}
+                  value={form.utr}
+                  fullWidth
+                  disabled
+                  sx={fieldSx}
+                />
+              </Grid>
+            ) : null}
             <Grid item xs={12} md={6}>
               <TextField
                 label={t("adminPortal.amount")}
@@ -680,6 +708,7 @@ export default function AdminReceiptUpdate({ onBack, onLogout, adminSecret, admi
               <DonationReceiptSheet record={previewRecord} logoSrc={aadarLogo} />
             </Card>
           ) : null}
+          <EmailDeliveryNote delivery={emailDelivery} locale={receiptLocale} />
           <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
             <MKButton
               fullWidth

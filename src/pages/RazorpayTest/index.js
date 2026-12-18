@@ -65,11 +65,13 @@ import {
   formatGeneralDonationLabel,
   hasCheckoutEntrySource,
   resolveCheckoutEntry,
+  normalizeIndianMobileDigits,
   sanitizeAmountInput,
   sanitizeText,
   toPaise,
   validateAddressLine,
   validateAmountInr,
+  validateCity,
   validateContactIN,
   validatePinIn,
   validateRequiredSelection,
@@ -115,6 +117,8 @@ function localizeValidationError(error, errors, lang) {
     "Select a state first.": errors.selectStateFirst,
     "PIN code is required.": errors.pinRequired,
     "Enter a 6-digit PIN code.": errors.pinInvalid,
+    "Enter a valid 6-digit PIN code.": errors.pinInvalidFormat,
+    "Enter a valid city name.": errors.cityInvalid,
     "PAN is required.": errors.panRequired,
     "PAN must be 10 characters, for example ABCDE1234F.": errors.panLength,
     "Enter a valid PAN (e.g. ABCDE1234F).": errors.panInvalid,
@@ -760,7 +764,7 @@ export default function RazorpayTestPage() {
     if (!stateSel) {
       return { ok: false, value: citySel, error: "Select a state first." };
     }
-    return validateRequiredSelection(citySel, "City");
+    return validateCity(citySel);
   }, [stateSel, citySel]);
   const pinCheck = useMemo(() => validatePinIn(pin), [pin]);
 
@@ -1848,9 +1852,7 @@ export default function RazorpayTestPage() {
                         label={form.mobileLabel}
                         placeholder={form.mobilePlaceholder}
                         value={contact}
-                        onChange={(e) =>
-                          setContact(e.target.value.replace(/\D/g, "").slice(0, PHONE_LEN))
-                        }
+                        onChange={(e) => setContact(normalizeIndianMobileDigits(e.target.value))}
                         onBlur={markTouched("contact")}
                         error={showError("contact", contactCheck)}
                         helperText={

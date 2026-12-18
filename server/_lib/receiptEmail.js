@@ -2,10 +2,12 @@ const { buildOfficialReceiptPdf } = require("./receiptPdfServer");
 const { readLogoBuffer } = require("./receiptHtmlServer");
 const { donationRowToReceiptRecord, isCapturedStatus } = require("./receiptRecord");
 const { markReceiptEmailSent } = require("./donationRecord");
+const { recordReceiptEmailAttempt } = require("./receiptEmailAttempts");
 const { buildReceiptViewModel } = require("./receiptFormatServer");
 
-const EMAIL_SEND_RETRY_DELAY_MS = 2500;
+const EMAIL_SEND_RETRY_DELAY_MS = Number(process.env.RECEIPT_EMAIL_RETRY_DELAY_MS || 2500);
 const EMAIL_SEND_MAX_ATTEMPTS = 2;
+const sendInFlight = new Map();
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -80,7 +82,9 @@ function isEmailConfigured() {
 
 function getSiteUrl() {
   const raw =
-    process.env.RECEIPT_SITE_URL || process.env.ALLOWED_ORIGINS || "https://www.aadarfoundation.org";
+    process.env.RECEIPT_SITE_URL ||
+    process.env.ALLOWED_ORIGINS ||
+    "https://www.aadarfoundation.org";
   const first = String(raw).split(",")[0].trim();
   return first.replace(/\/$/, "");
 }
@@ -130,7 +134,9 @@ function emailLogoHtml(logoSrc) {
   return `<table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:0 auto 14px;">
     <tr>
       <td align="center" style="background:#ffffff;border-radius:50%;padding:4px;line-height:0;">
-        <img src="${escapeHtml(logoSrc)}" width="76" height="76" alt="${escapeHtml(ORG.name)}" style="display:block;width:76px;height:76px;border:0;border-radius:50%;outline:none;text-decoration:none;" />
+        <img src="${escapeHtml(logoSrc)}" width="76" height="76" alt="${escapeHtml(
+    ORG.name
+  )}" style="display:block;width:76px;height:76px;border:0;border-radius:50%;outline:none;text-decoration:none;" />
       </td>
     </tr>
   </table>`;
@@ -140,7 +146,9 @@ function phoneLinksHtml() {
   return ORG.phones
     .map((phone) => {
       const dial = phone.replace(/\s/g, "");
-      return `<a href="tel:${escapeHtml(dial)}" style="color:#1b5e20;text-decoration:none;">${escapeHtml(phone)}</a>`;
+      return `<a href="tel:${escapeHtml(
+        dial
+      )}" style="color:#1b5e20;text-decoration:none;">${escapeHtml(phone)}</a>`;
     })
     .join("<br />");
 }
@@ -206,15 +214,25 @@ function buildReceiptEmailHtml(record, { siteUrl, logoSrc = `cid:${LOGO_CID}` } 
           <tr>
             <td align="center" style="background:#1b5e20;padding:22px 24px;text-align:center;">
               ${emailLogoHtml(logoSrc)}
-              <div style="font-size:12px;letter-spacing:0.04em;color:#d7f0dc;">${escapeHtml(copy.receiptLabel)}</div>
-              <div style="margin-top:6px;font-size:22px;line-height:1.3;font-weight:700;color:#ffffff;">${escapeHtml(ORG.name)}</div>
-              <div style="margin-top:4px;font-size:12px;line-height:1.4;color:#e7f6ea;">${escapeHtml(ORG.subtitle)}</div>
+              <div style="font-size:12px;letter-spacing:0.04em;color:#d7f0dc;">${escapeHtml(
+                copy.receiptLabel
+              )}</div>
+              <div style="margin-top:6px;font-size:22px;line-height:1.3;font-weight:700;color:#ffffff;">${escapeHtml(
+                ORG.name
+              )}</div>
+              <div style="margin-top:4px;font-size:12px;line-height:1.4;color:#e7f6ea;">${escapeHtml(
+                ORG.subtitle
+              )}</div>
             </td>
           </tr>
           <tr>
             <td style="padding:24px 24px 8px;">
-              <p style="margin:0 0 12px;font-size:16px;line-height:1.5;color:#1f2a44;">${escapeHtml(copy.greeting(donorName))}</p>
-              <p style="margin:0;font-size:15px;line-height:1.6;color:#3d4a63;">${escapeHtml(copy.intro)}</p>
+              <p style="margin:0 0 12px;font-size:16px;line-height:1.5;color:#1f2a44;">${escapeHtml(
+                copy.greeting(donorName)
+              )}</p>
+              <p style="margin:0;font-size:15px;line-height:1.6;color:#3d4a63;">${escapeHtml(
+                copy.intro
+              )}</p>
             </td>
           </tr>
           <tr>
@@ -222,8 +240,12 @@ function buildReceiptEmailHtml(record, { siteUrl, logoSrc = `cid:${LOGO_CID}` } 
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#edf7ee;border-radius:10px;">
                 <tr>
                   <td style="padding:16px 18px;">
-                    <div style="font-size:12px;line-height:1.4;color:#3d6b45;">${escapeHtml(copy.amountLabel)}</div>
-                    <div style="margin-top:4px;font-size:28px;line-height:1.2;font-weight:700;color:#1b5e20;">${escapeHtml(amount)}</div>
+                    <div style="font-size:12px;line-height:1.4;color:#3d6b45;">${escapeHtml(
+                      copy.amountLabel
+                    )}</div>
+                    <div style="margin-top:4px;font-size:28px;line-height:1.2;font-weight:700;color:#1b5e20;">${escapeHtml(
+                      amount
+                    )}</div>
                   </td>
                 </tr>
               </table>
@@ -233,43 +255,73 @@ function buildReceiptEmailHtml(record, { siteUrl, logoSrc = `cid:${LOGO_CID}` } 
             <td style="padding:8px 24px 8px;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #e6efe8;border-bottom:1px solid #e6efe8;">
                 <tr>
-                  <td style="padding:12px 0;font-size:13px;color:#64748b;width:42%;">${escapeHtml(copy.receiptNo)}</td>
-                  <td style="padding:12px 0;font-size:14px;font-weight:700;color:#1f2a44;text-align:right;">${escapeHtml(vm.receiptNo)}</td>
+                  <td style="padding:12px 0;font-size:13px;color:#64748b;width:42%;">${escapeHtml(
+                    copy.receiptNo
+                  )}</td>
+                  <td style="padding:12px 0;font-size:14px;font-weight:700;color:#1f2a44;text-align:right;">${escapeHtml(
+                    vm.receiptNo
+                  )}</td>
                 </tr>
                 <tr>
-                  <td style="padding:0 0 12px;font-size:13px;color:#64748b;">${escapeHtml(copy.date)}</td>
-                  <td style="padding:0 0 12px;font-size:14px;font-weight:700;color:#1f2a44;text-align:right;">${escapeHtml(vm.date)}</td>
+                  <td style="padding:0 0 12px;font-size:13px;color:#64748b;">${escapeHtml(
+                    copy.date
+                  )}</td>
+                  <td style="padding:0 0 12px;font-size:14px;font-weight:700;color:#1f2a44;text-align:right;">${escapeHtml(
+                    vm.date
+                  )}</td>
                 </tr>
               </table>
             </td>
           </tr>
           <tr>
             <td style="padding:8px 24px 4px;">
-              <p style="margin:0 0 4px;font-size:14px;line-height:1.4;font-weight:700;color:#1b5e20;">${escapeHtml(copy.pdfTitle)}</p>
-              <p style="margin:0;font-size:14px;line-height:1.6;color:#3d4a63;">${escapeHtml(copy.pdfNote)}</p>
+              <p style="margin:0 0 4px;font-size:14px;line-height:1.4;font-weight:700;color:#1b5e20;">${escapeHtml(
+                copy.pdfTitle
+              )}</p>
+              <p style="margin:0;font-size:14px;line-height:1.6;color:#3d4a63;">${escapeHtml(
+                copy.pdfNote
+              )}</p>
             </td>
           </tr>
           <tr>
             <td style="padding:16px 24px 8px;">
-              <p style="margin:0 0 6px;font-size:13px;line-height:1.6;color:#526074;">${escapeHtml(copy.taxNotice)}</p>
-              <p style="margin:0;font-size:13px;line-height:1.5;font-weight:700;color:#1f2a44;">${escapeHtml(copy.reg80g(ORG.reg80G))}</p>
+              <p style="margin:0 0 6px;font-size:13px;line-height:1.6;color:#526074;">${escapeHtml(
+                copy.taxNotice
+              )}</p>
+              <p style="margin:0;font-size:13px;line-height:1.5;font-weight:700;color:#1f2a44;">${escapeHtml(
+                copy.reg80g(ORG.reg80G)
+              )}</p>
             </td>
           </tr>
           <tr>
             <td style="padding:16px 24px 22px;">
-              <p style="margin:0;font-size:15px;line-height:1.5;color:#1f2a44;">${escapeHtml(copy.footerThanks)}</p>
-              <p style="margin:2px 0 0;font-size:15px;line-height:1.5;font-weight:700;color:#1b5e20;">${escapeHtml(copy.footerTeam)}</p>
+              <p style="margin:0;font-size:15px;line-height:1.5;color:#1f2a44;">${escapeHtml(
+                copy.footerThanks
+              )}</p>
+              <p style="margin:2px 0 0;font-size:15px;line-height:1.5;font-weight:700;color:#1b5e20;">${escapeHtml(
+                copy.footerTeam
+              )}</p>
             </td>
           </tr>
           <tr>
             <td style="padding:16px 24px 20px;background:#f7faf7;border-top:1px solid #e5eee6;">
-              <p style="margin:0 0 10px;font-size:13px;line-height:1.5;color:#526074;">${escapeHtml(copy.footerHelpLine)}</p>
+              <p style="margin:0 0 10px;font-size:13px;line-height:1.5;color:#526074;">${escapeHtml(
+                copy.footerHelpLine
+              )}</p>
               <p style="margin:0;font-size:13px;line-height:1.7;">
-                <a href="mailto:${escapeHtml(contactEmail)}" style="color:#1b5e20;text-decoration:none;">${escapeHtml(contactEmail)}</a><br />
+                <a href="mailto:${escapeHtml(
+                  contactEmail
+                )}" style="color:#1b5e20;text-decoration:none;">${escapeHtml(
+    contactEmail
+  )}</a><br />
                 ${phoneLinksHtml()}<br />
-                <a href="${escapeHtml(url)}" style="color:#1b5e20;text-decoration:none;">${escapeHtml(siteLabel)}</a>
+                <a href="${escapeHtml(
+                  url
+                )}" style="color:#1b5e20;text-decoration:none;">${escapeHtml(siteLabel)}</a>
               </p>
-              <p style="margin:10px 0 0;font-size:12px;line-height:1.5;color:#7b8798;">${escapeHtml(ORG.address)}</p>
+              <p style="margin:10px 0 0;font-size:12px;line-height:1.5;color:#7b8798;">${escapeHtml(
+                ORG.address
+              )}</p>
             </td>
           </tr>
         </table>
@@ -376,8 +428,27 @@ async function sendDonationReceiptEmail(row, options = {}) {
   return { sent: true, id: data.id, email };
 }
 
+function attemptErrorMessage(err) {
+  return err && err.message ? err.message : String(err || "Email send failed.");
+}
+
+async function noteAttempt(row, status, extra) {
+  try {
+    await recordReceiptEmailAttempt({
+      donationId: row && row.id,
+      paymentId: row && row.payment_id,
+      status,
+      errorMessage: extra && extra.errorMessage,
+      providerMessageId: extra && extra.providerMessageId,
+    });
+  } catch {
+    // Tracking must not change the send result.
+  }
+}
+
 /**
  * Idempotent receipt email — skips if already sent or not eligible.
+ * Each Resend call, including the built-in retry, is stored as its own attempt.
  */
 async function trySendReceiptEmail(row, options = {}) {
   if (!row || !row.payment_id) {
@@ -393,7 +464,11 @@ async function trySendReceiptEmail(row, options = {}) {
   if (!overrideEmail && !String(row.donor_email || "").trim()) {
     return { sent: false, reason: "no_email" };
   }
+  if (sendInFlight.has(row.payment_id)) {
+    return { sent: false, reason: "duplicate_request" };
+  }
 
+  sendInFlight.set(row.payment_id, Date.now());
   try {
     let lastError = null;
     for (let attempt = 0; attempt < EMAIL_SEND_MAX_ATTEMPTS; attempt += 1) {
@@ -403,9 +478,14 @@ async function trySendReceiptEmail(row, options = {}) {
       try {
         const result = await sendDonationReceiptEmail(row, options);
         if (!result.sent) {
+          await noteAttempt(row, "failed", {
+            errorMessage: result.reason || "Email send failed.",
+          });
           if (attempt < EMAIL_SEND_MAX_ATTEMPTS - 1) continue;
           return result;
         }
+
+        await noteAttempt(row, "sent", { providerMessageId: result.id });
 
         const donorEmail = String(row.donor_email || "")
           .trim()
@@ -427,6 +507,7 @@ async function trySendReceiptEmail(row, options = {}) {
         return result;
       } catch (err) {
         lastError = err;
+        await noteAttempt(row, "failed", { errorMessage: attemptErrorMessage(err) });
         if (attempt >= EMAIL_SEND_MAX_ATTEMPTS - 1) break;
       }
     }
@@ -448,6 +529,8 @@ async function trySendReceiptEmail(row, options = {}) {
       message: err && err.message ? err.message : String(err),
     });
     return { sent: false, reason: "send_failed" };
+  } finally {
+    sendInFlight.delete(row.payment_id);
   }
 }
 
