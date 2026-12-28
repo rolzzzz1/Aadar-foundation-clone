@@ -3,7 +3,18 @@ import Card from "@mui/material/Card";
 import Tooltip from "@mui/material/Tooltip";
 import Carousel from "react-material-ui-carousel";
 import { Link } from "react-router-dom";
-import { useState, useRef, useEffect, useMemo, useCallback, memo, Suspense, lazy } from "react";
+import {
+  useState,
+  useRef,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useCallback,
+  memo,
+  Suspense,
+  lazy,
+} from "react";
+import { createPortal } from "react-dom";
 
 // i18next imports
 import { useTranslation } from "react-i18next";
@@ -99,6 +110,82 @@ const getVimeoEmbedUrl = (videoId, autoplay = true) => {
   }&muted=1&loop=1&controls=0&playsinline=1&quality=240p&responsive=1&dnt=1&title=0&byline=0&portrait=0&preload=${preload}&transparent=0`;
 };
 
+function findHeroVideoScreen(slideIndex) {
+  return (
+    document.querySelector(`.hero-slide-video-${slideIndex}.active .hero-slide-video-screen`) ||
+    document.querySelector(`.hero-slide-video-${slideIndex} .hero-slide-video-screen`)
+  );
+}
+
+/** Keep the Vimeo player inside the slide frame so it can never expand to the full hero. */
+function HeroVimeoPortal({ slideIndex, iframeRef, src, title, className }) {
+  const [target, setTarget] = useState(null);
+
+  useLayoutEffect(() => {
+    let cancelled = false;
+    let observer;
+
+    const attach = () => {
+      const node = findHeroVideoScreen(slideIndex);
+      if (!node || cancelled) return false;
+      setTarget(node);
+      return true;
+    };
+
+    if (attach()) return undefined;
+
+    observer = new MutationObserver(() => {
+      if (attach() && observer) observer.disconnect();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    return () => {
+      cancelled = true;
+      if (observer) observer.disconnect();
+    };
+  }, [slideIndex]);
+
+  if (!target) return null;
+
+  return createPortal(
+    <iframe
+      ref={iframeRef}
+      src={src}
+      title={title}
+      frameBorder="0"
+      allow="autoplay; fullscreen; picture-in-picture"
+      allowFullScreen
+      loading="lazy"
+      className={className}
+      style={{
+        position: "absolute",
+        inset: 0,
+        width: "100%",
+        height: "100%",
+        maxWidth: "100%",
+        maxHeight: "100%",
+        border: 0,
+        opacity: 1,
+        visibility: "visible",
+        pointerEvents: "auto",
+        zIndex: 1,
+        borderRadius: "inherit",
+        overflow: "hidden",
+      }}
+    />,
+    target
+  );
+}
+
+HeroVimeoPortal.propTypes = {
+  slideIndex: PropTypes.number.isRequired,
+  iframeRef: PropTypes.oneOfType([PropTypes.func, PropTypes.shape({ current: PropTypes.any })])
+    .isRequired,
+  src: PropTypes.string.isRequired,
+  title: PropTypes.string.isRequired,
+  className: PropTypes.string.isRequired,
+};
+
 function MobileSlidePhoto({ webpSrc, pngSrc, alt, eager }) {
   return (
     <picture
@@ -173,25 +260,18 @@ const HeroSlide = memo(function HeroSlide({
   activeSlide,
   totalSlides,
   skipHeroVideos,
+  isMobile,
+  isTabletRange,
+  showHeroVideo,
 }) {
   const { t } = useTranslation();
 
   // Rebuild slide 2: video left + Pacifico heading + yellow/orange gradient background
   const [isParagraphExpanded, setIsParagraphExpanded] = useState(false);
 
-  // Treat very small screens as mobile (we hide hero videos there)
-  // Memoize these values to avoid recalculating on every render
-  const isMobile = useMemo(() => typeof window !== "undefined" && window.innerWidth < 576, []);
-  // Hide video for screens between 576px and 767px, show for >= 768px
-  const showVideo = useMemo(
-    () => typeof window !== "undefined" && window.innerWidth >= 768 && !skipHeroVideos,
-    [skipHeroVideos]
-  );
-  // Check if screen is between 576px and 767px
-  const isTabletRange = useMemo(
-    () => typeof window !== "undefined" && window.innerWidth >= 576 && window.innerWidth < 768,
-    []
-  );
+  // Keep the video frame in sync with the current viewport. A one-time width
+  // check left the overlay iframe without a target after rotate/resize.
+  const showVideo = Boolean(showHeroVideo) && !skipHeroVideos;
 
   // Use the same special layout for slide 2, slide 3, and slide 4
   const desktopHeroContentHeight = {
@@ -323,16 +403,19 @@ const HeroSlide = memo(function HeroSlide({
                 },
               }}
             >
-              {/* Video iframes are rendered outside carousel for faster loading */}
-              {/* Placeholder to maintain layout - actual videos rendered outside */}
+              {/* Active Vimeo iframe is portaled into this screen so it stays framed. */}
               <MKBox
+                className="hero-slide-video-screen"
                 sx={{
+                  position: "relative",
                   width: "100%",
                   height: "100%",
                   backgroundColor: "#000",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
+                  overflow: "hidden",
+                  borderRadius: { xs: "16px", sm: "20px", md: "24px", lg: "28px" },
                 }}
               />
 
@@ -2653,159 +2736,43 @@ function Home() {
     }
   }, [activeSlide]);
 
-  // Position video iframes to match video container locations
+  // Position pause/mute controls over the framed video. The iframe itself is
+  // portaled into the slide screen, so it no longer needs pixel positioning.
   useEffect(() => {
     const updateVideoPositions = () => {
       if (typeof window === "undefined" || window.innerWidth < 768) return;
 
-      // Find video containers for each slide (they might be in active or inactive slides)
-      const videoContainer1 = document.querySelector(".hero-slide-video-1");
-      const videoContainer2 = document.querySelector(".hero-slide-video-2");
-      const videoContainer3 = document.querySelector(".hero-slide-video-3");
-
-      // Get the inner video box (the one with the black placeholder background)
-      const getInnerVideoBox = (container) => {
-        if (!container) return null;
-        // Find the box with black background (the placeholder)
-        const boxes = container.querySelectorAll('[class*="MuiBox-root"]');
-        for (const box of boxes) {
-          const computedStyle = window.getComputedStyle(box);
-          const bgColor = computedStyle.backgroundColor;
-          // Check for black background (can be rgb(0, 0, 0) or rgba(0, 0, 0, ...))
-          if (
-            bgColor === "rgb(0, 0, 0)" ||
-            bgColor === "rgba(0, 0, 0, 1)" ||
-            bgColor.startsWith("rgb(0, 0, 0)") ||
-            bgColor === "#000" ||
-            bgColor === "#000000"
-          ) {
-            return box;
-          }
-        }
-        // Fallback: return the deepest nested box (usually the video placeholder)
-        if (boxes.length > 0) {
-          // Find the box that's a direct child of the container with padding
-          for (const box of boxes) {
-            const parent = box.parentElement;
-            if (parent === container || parent?.classList.contains("hero-slide-video")) {
-              const style = window.getComputedStyle(box);
-              if (style.width === "100%" && style.height === "100%") {
-                return box;
-              }
-            }
-          }
-          return boxes[boxes.length - 1];
-        }
-        return null;
-      };
-
-      const innerBox1 = getInnerVideoBox(videoContainer1);
-      const innerBox2 = getInnerVideoBox(videoContainer2);
-      const innerBox3 = getInnerVideoBox(videoContainer3);
-
-      // Get the parent container (MKBox with position: relative) for relative positioning
-      // The iframes are children of this container
-      const parentContainer =
-        maykiVideoRef.current?.parentElement ||
-        nirbhayVideoRef.current?.parentElement ||
-        slide4VideoRef.current?.parentElement;
+      const parentContainer = heroCarouselRef.current;
       if (!parentContainer) return;
 
       const parentRect = parentContainer.getBoundingClientRect();
+      const screens = [1, 2, 3].map((slideIndex) => findHeroVideoScreen(slideIndex));
 
-      // Position iframe 1 (slide 2)
-      if (maykiVideoRef.current && innerBox1) {
-        const rect = innerBox1.getBoundingClientRect();
-        maykiVideoRef.current.style.left = `${rect.left - parentRect.left}px`;
-        maykiVideoRef.current.style.top = `${rect.top - parentRect.top}px`;
-        maykiVideoRef.current.style.width = `${rect.width}px`;
-        maykiVideoRef.current.style.height = `${rect.height}px`;
-        maykiVideoRef.current.style.borderRadius = window.getComputedStyle(innerBox1).borderRadius;
-      }
+      screens.forEach((screen, index) => {
+        const controls = document.querySelector(`.hero-video-controls-${index + 1}`);
+        if (!controls || !screen) return;
 
-      // Position iframe 2 (slide 3)
-      if (nirbhayVideoRef.current && innerBox2) {
-        const rect = innerBox2.getBoundingClientRect();
-        nirbhayVideoRef.current.style.left = `${rect.left - parentRect.left}px`;
-        nirbhayVideoRef.current.style.top = `${rect.top - parentRect.top}px`;
-        nirbhayVideoRef.current.style.width = `${rect.width}px`;
-        nirbhayVideoRef.current.style.height = `${rect.height}px`;
-        nirbhayVideoRef.current.style.borderRadius =
-          window.getComputedStyle(innerBox2).borderRadius;
-      }
-
-      // Position iframe 3 (slide 4)
-      if (slide4VideoRef.current && innerBox3) {
-        const rect = innerBox3.getBoundingClientRect();
-        slide4VideoRef.current.style.left = `${rect.left - parentRect.left}px`;
-        slide4VideoRef.current.style.top = `${rect.top - parentRect.top}px`;
-        slide4VideoRef.current.style.width = `${rect.width}px`;
-        slide4VideoRef.current.style.height = `${rect.height}px`;
-        slide4VideoRef.current.style.borderRadius = window.getComputedStyle(innerBox3).borderRadius;
-      }
-
-      // Position control buttons to match video container locations
-      const controls1 = document.querySelector(".hero-video-controls-1");
-      const controls2 = document.querySelector(".hero-video-controls-2");
-      const controls3 = document.querySelector(".hero-video-controls-3");
-
-      if (controls1 && innerBox1) {
-        const rect = innerBox1.getBoundingClientRect();
-        // Position pause button at top left
-        const pauseBtn1 = controls1.querySelector(".pause-play-btn");
-        if (pauseBtn1) {
-          pauseBtn1.style.left = `${rect.left - parentRect.left + 8}px`;
-          pauseBtn1.style.top = `${rect.top - parentRect.top + 8}px`;
+        const rect = screen.getBoundingClientRect();
+        const pauseBtn = controls.querySelector(".pause-play-btn");
+        if (pauseBtn) {
+          pauseBtn.style.left = `${rect.left - parentRect.left + 8}px`;
+          pauseBtn.style.top = `${rect.top - parentRect.top + 8}px`;
         }
-        // Position unmute button at bottom right
-        const muteBtn1 = controls1.querySelector(".mute-unmute-btn");
-        if (muteBtn1) {
-          muteBtn1.style.left = `${rect.right - parentRect.left - 60}px`;
-          muteBtn1.style.top = `${rect.bottom - parentRect.top - 60}px`;
+        const muteBtn = controls.querySelector(".mute-unmute-btn");
+        if (muteBtn) {
+          muteBtn.style.left = `${rect.right - parentRect.left - 60}px`;
+          muteBtn.style.top = `${rect.bottom - parentRect.top - 60}px`;
         }
-      }
-
-      if (controls2 && innerBox2) {
-        const rect = innerBox2.getBoundingClientRect();
-        // Position pause button at top left
-        const pauseBtn2 = controls2.querySelector(".pause-play-btn");
-        if (pauseBtn2) {
-          pauseBtn2.style.left = `${rect.left - parentRect.left + 8}px`;
-          pauseBtn2.style.top = `${rect.top - parentRect.top + 8}px`;
-        }
-        // Position unmute button at bottom right
-        const muteBtn2 = controls2.querySelector(".mute-unmute-btn");
-        if (muteBtn2) {
-          muteBtn2.style.left = `${rect.right - parentRect.left - 60}px`;
-          muteBtn2.style.top = `${rect.bottom - parentRect.top - 60}px`;
-        }
-      }
-
-      if (controls3 && innerBox3) {
-        const rect = innerBox3.getBoundingClientRect();
-        // Position pause button at top left
-        const pauseBtn3 = controls3.querySelector(".pause-play-btn");
-        if (pauseBtn3) {
-          pauseBtn3.style.left = `${rect.left - parentRect.left + 8}px`;
-          pauseBtn3.style.top = `${rect.top - parentRect.top + 8}px`;
-        }
-        // Position unmute button at bottom right
-        const muteBtn3 = controls3.querySelector(".mute-unmute-btn");
-        if (muteBtn3) {
-          muteBtn3.style.left = `${rect.right - parentRect.left - 60}px`;
-          muteBtn3.style.top = `${rect.bottom - parentRect.top - 60}px`;
-        }
-      }
+      });
     };
 
-    // Update positions on mount and when active slide changes
-    // Use multiple timeouts to ensure DOM is ready
     const timeout1 = setTimeout(updateVideoPositions, 100);
     const timeout2 = setTimeout(updateVideoPositions, 300);
     const timeout3 = setTimeout(updateVideoPositions, 600);
     const timeout4 = setTimeout(updateVideoPositions, 1000);
+    const slideTimeout = setTimeout(updateVideoPositions, 400);
+    const animationTimeout = setTimeout(updateVideoPositions, 1700);
 
-    // Update on window resize with debounce
     let resizeTimeout;
     const handleResize = () => {
       clearTimeout(resizeTimeout);
@@ -2813,8 +2780,17 @@ function Home() {
     };
     window.addEventListener("resize", handleResize);
 
-    // Update when slide changes (with a delay to allow DOM update)
-    const slideTimeout = setTimeout(updateVideoPositions, 400);
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => updateVideoPositions())
+        : null;
+    if (resizeObserver && heroCarouselRef.current) {
+      resizeObserver.observe(heroCarouselRef.current);
+      [1, 2, 3].forEach((slideIndex) => {
+        const screen = findHeroVideoScreen(slideIndex);
+        if (screen) resizeObserver.observe(screen);
+      });
+    }
 
     return () => {
       window.removeEventListener("resize", handleResize);
@@ -2823,9 +2799,11 @@ function Home() {
       clearTimeout(timeout3);
       clearTimeout(timeout4);
       clearTimeout(slideTimeout);
+      clearTimeout(animationTimeout);
       clearTimeout(resizeTimeout);
+      if (resizeObserver) resizeObserver.disconnect();
     };
-  }, [activeSlide, showHeroVimeo]);
+  }, [activeSlide, showHeroVimeo, isHeroInView]);
 
   // Preload the *next* slide assets without blocking initial paint.
   // Goal: keep slide transitions smooth while improving FCP/LCP.
@@ -2889,79 +2867,31 @@ function Home() {
       />
       {/* Hero Carousel */}
       <MKBox ref={heroCarouselRef} sx={{ position: "relative" }}>
-        {/* Desktop Vimeo overlay — only mount the active slide's iframe (saves ~3 players on first paint). */}
+        {/* Desktop Vimeo player — portaled into the active slide frame so it stays the intended size. */}
         {showHeroVimeo && isHeroInView && activeSlide === 1 && maykiVimeoId && (
-          <iframe
-            ref={maykiVideoRef}
+          <HeroVimeoPortal
+            slideIndex={1}
+            iframeRef={maykiVideoRef}
             src={getVimeoEmbedUrl(maykiVimeoId, true)}
             title="Vimeo video player - Slide 2"
-            frameBorder="0"
-            allow="autoplay; fullscreen; picture-in-picture"
-            allowFullScreen
-            loading="lazy"
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              width: "100%",
-              height: "100%",
-              opacity: 1,
-              visibility: "visible",
-              pointerEvents: "auto",
-              zIndex: 4,
-              borderRadius: "28px",
-              overflow: "hidden",
-            }}
             className="hero-video-overlay-1"
           />
         )}
         {showHeroVimeo && isHeroInView && activeSlide === 2 && nirbhayVimeoId && (
-          <iframe
-            ref={nirbhayVideoRef}
+          <HeroVimeoPortal
+            slideIndex={2}
+            iframeRef={nirbhayVideoRef}
             src={getVimeoEmbedUrl(nirbhayVimeoId, true)}
             title="Vimeo video player - Slide 3"
-            frameBorder="0"
-            allow="autoplay; fullscreen; picture-in-picture"
-            allowFullScreen
-            loading="lazy"
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              width: "100%",
-              height: "100%",
-              opacity: 1,
-              visibility: "visible",
-              pointerEvents: "auto",
-              zIndex: 4,
-              borderRadius: "28px",
-              overflow: "hidden",
-            }}
             className="hero-video-overlay-2"
           />
         )}
         {showHeroVimeo && isHeroInView && activeSlide === 3 && slide4VimeoId && (
-          <iframe
-            ref={slide4VideoRef}
+          <HeroVimeoPortal
+            slideIndex={3}
+            iframeRef={slide4VideoRef}
             src={getVimeoEmbedUrl(slide4VimeoId, true)}
             title="Vimeo video player - Slide 4"
-            frameBorder="0"
-            allow="autoplay; fullscreen; picture-in-picture"
-            allowFullScreen
-            loading="lazy"
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              width: "100%",
-              height: "100%",
-              opacity: 1,
-              visibility: "visible",
-              pointerEvents: "auto",
-              zIndex: 4,
-              borderRadius: "28px",
-              overflow: "hidden",
-            }}
             className="hero-video-overlay-3"
           />
         )}
@@ -3640,21 +3570,23 @@ function Home() {
                           transform 0.65s cubic-bezier(0.25, 0.46, 0.45, 0.94);
             }
             
-            /* Position video overlay iframes - positioned dynamically via JavaScript */
-            iframe.hero-video-overlay-1,
-            iframe.hero-video-overlay-2,
-            iframe.hero-video-overlay-3 {
-              position: absolute !important;
-              border-radius: 28px !important;
+            /* Keep framed Vimeo players locked to the slide screen size */
+            .hero-slide-video-screen {
+              position: relative !important;
               overflow: hidden !important;
             }
-            
-            @media (min-width: 1200px) {
-              iframe.hero-video-overlay-1,
-              iframe.hero-video-overlay-2,
-              iframe.hero-video-overlay-3 {
-                border-radius: 32px !important;
-              }
+
+            .hero-slide-video-screen iframe.hero-video-overlay-1,
+            .hero-slide-video-screen iframe.hero-video-overlay-2,
+            .hero-slide-video-screen iframe.hero-video-overlay-3 {
+              position: absolute !important;
+              inset: 0 !important;
+              width: 100% !important;
+              height: 100% !important;
+              max-width: 100% !important;
+              max-height: 100% !important;
+              border-radius: inherit !important;
+              overflow: hidden !important;
             }
             
             /* Ensure video elements transition smoothly */
@@ -4388,6 +4320,9 @@ function Home() {
               activeSlide={activeSlide}
               totalSlides={heroSlides.length}
               skipHeroVideos={skipHeroVideos}
+              isMobile={isMobile}
+              isTabletRange={isTabletRange}
+              showHeroVideo={showHeroVimeo}
             />
           ))}
         </Carousel>
@@ -4501,6 +4436,9 @@ HeroSlide.propTypes = {
   activeSlide: PropTypes.number.isRequired,
   totalSlides: PropTypes.number.isRequired,
   skipHeroVideos: PropTypes.bool,
+  isMobile: PropTypes.bool,
+  isTabletRange: PropTypes.bool,
+  showHeroVideo: PropTypes.bool,
 };
 
 // Memoize Home component to prevent unnecessary re-renders when navigating back
