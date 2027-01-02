@@ -31,6 +31,7 @@ import scanner from "assets/images/scanner.jpg";
 import donateImg from "assets/images/donate-happy-faces.png";
 import MKButton from "components/MKButton";
 import DonateSectionPricingList from "pages/LandingPages/shared/DonateSectionPricingList";
+import { BODY_FONT_FAMILY, sectionHeadingSx, subtitleSx } from "utils/fonts";
 
 function BankDetailRow({ label, value, copyLabel, onCopy }) {
   return (
@@ -130,15 +131,7 @@ function Donate() {
         <MKBox component="section" my={4}>
           <Container>
             <Grid lg={12}>
-              <MKTypography
-                variant="h4"
-                fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
-                sx={{
-                  fontWeight: "500",
-                  fontSize: { xs: "1.5rem", sm: "1.75rem", md: "1.875rem", lg: "1.875rem" },
-                }}
-                pb={{ md: 3, lg: 5 }}
-              >
+              <MKTypography variant="h4" sx={sectionHeadingSx("left")} pb={{ md: 3, lg: 5 }}>
                 {donatePage.title}
               </MKTypography>
             </Grid>
@@ -147,9 +140,9 @@ function Donate() {
                 <MKBox>
                   <MKTypography
                     variant="h4"
-                    fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
                     sx={{
-                      fontWeight: "500",
+                      ...subtitleSx,
+                      color: "#1f2a44",
                       fontSize: { xs: "1.2rem", sm: "1.5rem", md: "1.2rem", lg: "1.5rem" },
                     }}
                     mt={2}
@@ -160,10 +153,10 @@ function Donate() {
                     <MKTypography
                       display="inline"
                       variant="h4"
-                      fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
                       sx={{
+                        ...subtitleSx,
+                        fontWeight: 800,
                         fontSize: { xs: "1.5rem", sm: "1.7rem", md: "1.7rem", lg: "2rem" },
-                        fontWeight: "700",
                         color: "#ECA533",
                       }}
                     >
@@ -204,7 +197,7 @@ function Donate() {
                     variant="h5"
                     mt={1.5}
                     fontSize={{ xs: "1rem", md: "1.2rem" }}
-                    fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
+                    fontFamily={BODY_FONT_FAMILY}
                   >
                     <i>{donatePage.imageTagLine}</i>
                   </MKTypography>
@@ -284,13 +277,9 @@ function Donate() {
               >
                 <MKBox sx={{ textAlign: "center", pb: 3 }}>
                   <MKTypography
-                    fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
                     sx={{
+                      ...sectionHeadingSx(),
                       fontSize: { xs: "1.2rem", sm: "1.4rem", md: "1.5rem" },
-                      fontWeight: "500",
-                      letterSpacing: "0.05rem",
-                      color: "#1f2a44",
-                      lineHeight: 1.25,
                     }}
                     variant="h4"
                   >
@@ -409,10 +398,9 @@ function Donate() {
               >
                 <MKTypography
                   variant="h4"
-                  fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
                   sx={{
+                    ...sectionHeadingSx(),
                     fontSize: { sm: "1.8rem", md: "1.8rem", lg: "2rem" },
-                    fontWeight: "500",
                     color: "#ECA533",
                   }}
                 >
@@ -420,10 +408,10 @@ function Donate() {
                 </MKTypography>
                 <MKTypography
                   variant="h4"
-                  fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
                   sx={{
+                    ...subtitleSx,
+                    color: "#5F6475",
                     fontSize: { xs: "1rem", sm: "1.2rem", md: "1.3rem", lg: "1.5rem" },
-                    fontWeight: "500",
                   }}
                   pl={{ xs: 1, sm: 1, md: 4 }}
                   textAlign="center"

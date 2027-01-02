@@ -76,6 +76,25 @@ function normalizePan(value) {
     .slice(0, 10);
 }
 
+/**
+ * Read email, mobile and PAN independently so two factors can be checked together.
+ */
+function readDonorFactors(body) {
+  if (!body || typeof body !== "object") {
+    return { email: "", mobile: "", pan: "", provided: 0 };
+  }
+
+  const emailValue = normalizeEmail(body.donor_email || body.email);
+  const email = isValidEmail(emailValue) ? emailValue : "";
+  const mobileValue = normalizeContact(body.donor_contact || body.mobile);
+  const mobile = mobileValue.length === 10 ? mobileValue : "";
+  const panValue = normalizePan(body.donor_pan || body.pan);
+  const pan = panValue.length === 10 ? panValue : "";
+  const provided = [email, mobile, pan].filter(Boolean).length;
+
+  return { email, mobile, pan, provided };
+}
+
 module.exports = {
   normalizeEmail,
   normalizeContact,
@@ -84,4 +103,5 @@ module.exports = {
   parseContactLookup,
   contactMatchesRow,
   contactToRequestPayload,
+  readDonorFactors,
 };

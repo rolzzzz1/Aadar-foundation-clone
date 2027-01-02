@@ -11,7 +11,7 @@ import MKBox from "components/MKBox";
 import AishxDevCreditButton from "components/AishxDevCreditButton";
 
 // Images
-import logoCT from "assets/images/logos/logo-aadar.jpg";
+import { BRAND_LOGOS } from "utils/brandAssets";
 // import logoME from "assets/images/MyLogo1.png";
 import {
   ABOUT_PATH,
@@ -22,6 +22,7 @@ import {
   PRIVACY_POLICY_PATH,
   TERMS_CONDITIONS_PATH,
 } from "utils/paths";
+import { TITLE_FONT_FAMILY } from "utils/fonts";
 
 const getFooterRoutes = (t) => {
   const currentYear = new Date().getFullYear();
@@ -32,7 +33,7 @@ const getFooterRoutes = (t) => {
     {
       brand: {
         name: t("footer.title"),
-        image: logoCT,
+        image: BRAND_LOGOS.navbar.primary,
         // route: "/",
         href: "/",
       },
@@ -108,7 +109,7 @@ const getFooterRoutes = (t) => {
             >
               <MKTypography
                 variant="button"
-                fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
+                fontFamily={TITLE_FONT_FAMILY}
                 fontWeight="regular"
                 fontSize={{ xs: "0.85rem", sm: "0.95rem", md: "1.05rem" }}
                 color="white"

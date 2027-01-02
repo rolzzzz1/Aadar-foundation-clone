@@ -18,8 +18,6 @@ import DeferredVitals from "components/DeferredVitals";
 import GoogleAnalytics from "components/GoogleAnalytics";
 import PageLoadingFallback from "components/PageLoadingFallback";
 import MobileHomeFallback from "components/MobileHomeFallback";
-import AdminAccessGate from "components/AdminAccessGate";
-
 const Home = lazy(() => import(/* webpackPreload: true */ "layouts/pages/home"));
 
 // Material Kit 2 React routes
@@ -79,7 +77,7 @@ const DonationResult = isPaymentsEnabled()
   ? lazy(() => import(/* webpackChunkName: "donation-result" */ "pages/DonationResult"))
   : null;
 const DonateBankOnly = lazy(() => import("layouts/pages/landing-pages/donate"));
-/** Soft-launch Donate2 at `/donate2` (admin login). Public `/donate` stays bank/UPI-only. */
+/** Public Donate2 at `/donate2`. Public `/donate` stays the original donation page. */
 const Donate2 = lazy(() => import("pages/LandingPages/Donate2"));
 const Donate = DonateBankOnly;
 const DonationReceiptRetrieve = lazy(() =>
@@ -410,13 +408,7 @@ export default function App() {
             path={DONATE2_PAGE_PATH}
             element={
               <Suspense fallback={<PageLoadingFallback />}>
-                <AdminAccessGate
-                  title="Donate2 preview"
-                  subtitle="Admin login required while Donate2 is in soft launch."
-                  persistSession={false}
-                >
-                  <Donate2 />
-                </AdminAccessGate>
+                <Donate2 />
               </Suspense>
             }
           />

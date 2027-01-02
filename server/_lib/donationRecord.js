@@ -875,7 +875,7 @@ async function fetchDonationsByContact(contact, limit = 25, range = null) {
       ? `donor_email=eq.${encodeURIComponent(contact.value)}`
       : `donor_contact=eq.${encodeURIComponent(contact.value)}`;
   const selectFields =
-    "id,payment_id,receipt_no,amount_paise,currency,status,program_label,purpose,source,created_at,receipt_email_sent_at";
+    "id,payment_id,receipt_no,amount_paise,currency,status,program_label,purpose,source,created_at,receipt_email_sent_at,donor_pan,donor_email,donor_contact";
 
   const url =
     `${base}/rest/v1/donations?${filter}&status=eq.captured` +

@@ -56,7 +56,10 @@ function resolveMembershipAmount(tierKey, frequencyKey) {
   const frequency = MEMBERSHIP_FREQUENCIES[frequencyKey];
   const amountInr = tier.amountInr[frequencyKey];
   if (!Number.isFinite(amountInr) || amountInr <= 0) {
-    return { ok: false, error: "Membership amount is not configured for this frequency." };
+    return {
+      ok: false,
+      error: "This membership option is not available right now. Please try again later.",
+    };
   }
   return { ok: true, amountInr, tier, frequency };
 }

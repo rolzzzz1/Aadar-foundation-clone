@@ -60,6 +60,7 @@ import img17 from "assets/images/galleryImages/raddi-donation.jpg";
 import img18 from "assets/images/galleryImages/swargSadan.webp";
 import img19 from "assets/images/galleryImages/residents.webp";
 import img20 from "assets/images/galleryImages/diwali1.jpg";
+import { sectionHeadingSx, subtitleSx } from "utils/fonts";
 // import video1 from "assets/images/video1.mp4";
 
 // Including videos in gallery using light gallery
@@ -302,10 +303,12 @@ function Gallery() {
             <MKBox component="section" my={1}>
               <MKTypography
                 variant="h4"
-                fontSize={{ xs: "1.5rem", sm: "1.75rem", md: "1.875rem", lg: "1.875rem" }}
-                fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
-                sx={{ fontWeight: "500", textAlign: "left", width: "100%" }}
-                pb={6}
+                sx={{
+                  ...sectionHeadingSx("left"),
+                  textAlign: "left",
+                  width: "100%",
+                  mb: { xs: 2.5, md: 3.5 },
+                }}
               >
                 {galleryPage.title}
               </MKTypography>
@@ -342,10 +345,10 @@ function Gallery() {
                       <MKTypography
                         variant="h6"
                         color="text"
-                        fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
                         sx={{
+                          ...subtitleSx,
+                          color: "#5F6475",
                           fontSize: { xs: "1rem", sm: "1.2rem" },
-                          fontWeight: "500",
                           textAlign: "center",
                         }}
                       >

@@ -23,7 +23,7 @@ export function mobileHeroCalcSx(offsetPx) {
   };
 }
 
-/** Tighter prefetch on phones so below-fold chunks don't compete with LCP. */
+/** Keep below-fold homepage sections from competing with the first screen. */
 export function sectionLazyRootMargin(isNarrowViewport) {
-  return isNarrowViewport ? "80px" : "500px";
+  return isNarrowViewport ? "80px" : "120px";
 }

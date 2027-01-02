@@ -18,6 +18,7 @@ import MKButton from "components/MKButton";
 import DonateTrustBanner from "pages/LandingPages/shared/DonateTrustBanner";
 import donateCareIllustration from "assets/images/donate-care-illustration.png";
 import { sanitizeAmountInput } from "utils/donation";
+import { TITLE_FONT_FAMILY, sectionHeadingSx } from "utils/fonts";
 
 function DonateGivingBody({
   donatePage,
@@ -37,14 +38,9 @@ function DonateGivingBody({
         <Grid item xs={12}>
           <MKTypography
             variant="h4"
-            fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
-            sx={{
-              fontWeight: "500",
-              fontSize: { xs: "1.35rem", sm: "1.65rem", md: "1.875rem", lg: "1.875rem" },
-              lineHeight: 1.25,
-            }}
+            sx={sectionHeadingSx("left")}
             pt={{ xs: 0.75, sm: 1.25, md: 1.5 }}
-            pb={{ xs: 2, sm: 2.75, md: 3.75 }}
+            mb={{ xs: 2, sm: 2.75, md: 3.75 }}
           >
             {donatePage.title}
           </MKTypography>
@@ -109,9 +105,8 @@ function DonateGivingBody({
                 component="span"
                 sx={{
                   display: "inline",
-                  fontFamily:
-                    '"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif',
-                  fontWeight: 500,
+                  fontFamily: TITLE_FONT_FAMILY,
+                  fontWeight: 800,
                   fontSize: {
                     xs: "1.4rem",
                     sm: "1.55rem",
@@ -438,12 +433,10 @@ function DonateGivingBody({
                 }}
               >
                 <MKTypography
-                  fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
                   sx={{
+                    ...sectionHeadingSx(),
                     fontSize: { xs: "1.35rem", sm: "1.5rem" },
-                    fontWeight: 500,
                     color: "#1A2B4C",
-                    lineHeight: 1.25,
                   }}
                 >
                   <MKBox

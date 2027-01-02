@@ -1,7 +1,7 @@
 import aboutImgBundled from "assets/images/ourWorkImages/aboutImg.webp";
 import treatmentBundled from "assets/images/ourWorkImages/treatment.webp";
 import shelterBundled from "assets/images/ourWorkImages/shelter.webp";
-import foodBundled from "assets/images/ourWorkImages/food2.jpg";
+import foodBundled from "assets/images/ourWorkImages/food2.webp";
 import careBundled from "assets/images/ourWorkImages/care2.jpg";
 import rehabBundled from "assets/images/ourWorkImages/rehabilitation1.jpg";
 import { publicAsset } from "utils/brandAssets";
@@ -23,7 +23,7 @@ export const WORK_STEP_IMAGES = [
   },
   {
     primary: foodBundled,
-    fallback: pub("food2.jpg"),
+    fallback: pub("food2.webp"),
     alternate: pub("foodImg1.jpg"),
   },
   { primary: careBundled, fallback: pub("care2.jpg") },

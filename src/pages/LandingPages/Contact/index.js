@@ -26,6 +26,7 @@ import getFooterRoutes from "footer.routes1";
 import { DONATE_PAGE_PATH } from "utils/donation";
 
 import LandingPageHero from "components/LandingPageHero";
+import { sectionHeadingSx, subtitleSx } from "utils/fonts";
 
 function Contact() {
   const { t } = useTranslation();
@@ -75,10 +76,7 @@ function Contact() {
               >
                 <MKTypography
                   variant="h4"
-                  fontSize={{ xs: "1.5rem", sm: "1.75rem", md: "1.875rem", lg: "1.875rem" }}
-                  fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
-                  sx={{ fontWeight: "500" }}
-                  pb={4}
+                  sx={{ ...sectionHeadingSx("left"), mb: { xs: 2.5, md: 3.5 } }}
                 >
                   {contactPage.title}
                 </MKTypography>
@@ -86,9 +84,8 @@ function Contact() {
                   variant="body1"
                   paddingTop="15px"
                   fontSize="1.2rem"
-                  fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
                   className="contact-label-address"
-                  sx={{ fontWeight: "600" }}
+                  sx={{ ...subtitleSx, color: "#5F6475" }}
                 >
                   {contactPage.address.label}
                 </MKTypography>
@@ -138,9 +135,8 @@ function Contact() {
                   variant="body1"
                   paddingTop="15px"
                   fontSize="1.2rem"
-                  fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
                   className="contact-label-phone"
-                  sx={{ fontWeight: "600" }}
+                  sx={{ ...subtitleSx, color: "#5F6475" }}
                 >
                   {contactPage.phoneNumber.label}
                 </MKTypography>
@@ -152,9 +148,8 @@ function Contact() {
                   variant="body1"
                   paddingTop="15px"
                   fontSize="1.2rem"
-                  fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
                   className="contact-label-email"
-                  sx={{ fontWeight: "600" }}
+                  sx={{ ...subtitleSx, color: "#5F6475" }}
                 >
                   {contactPage.emailLabel}
                 </MKTypography>
@@ -174,9 +169,8 @@ function Contact() {
                   <MKTypography
                     fontSize="1.3rem"
                     textAlign={{ xs: "center", sm: "left" }}
-                    fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
                     className="contact-label-follow"
-                    sx={{ fontWeight: "600" }}
+                    sx={{ ...subtitleSx, color: "#5F6475" }}
                   >
                     {contactPage.followUs}
                   </MKTypography>

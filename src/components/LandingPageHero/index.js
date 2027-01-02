@@ -4,9 +4,9 @@ import MKBox from "components/MKBox";
 import MKTypography from "components/MKTypography";
 import brushStroke from "assets/images/mainThemeImages/smallBrushstroke2.svg";
 import { PAGE_HERO_DESKTOP, PAGE_HERO_MOBILE } from "utils/pageHeroAssets";
+import { TITLE_FONT_FAMILY } from "utils/fonts";
 
-const TITLE_FONT =
-  '"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif';
+const TITLE_FONT = TITLE_FONT_FAMILY;
 
 const heroImgSx = {
   position: "absolute",
@@ -51,6 +51,9 @@ function LandingPageHero({ title, minHeight, brushBackgroundPosition, titleFontS
           mb: { xs: 0.5, sm: 0 },
           px: { xs: 1, sm: 0.5, md: 0 },
           lineHeight: { xs: 1.25, sm: 1.3 },
+          fontWeight: 800,
+          letterSpacing: "-0.01em",
+          'html[lang="hi"] &': { letterSpacing: "normal" },
           ...titleSx,
         }}
       >

@@ -44,7 +44,7 @@ function TermsConditions() {
         title={termsConditionsPage.title}
         brushBackgroundPosition="top"
         titleFontSize={{ xs: "1.5rem", sm: "1.75rem", md: "1.875rem", lg: "1.875rem" }}
-        titleSx={{ fontWeight: "500", mb: { xs: 2, sm: 0 } }}
+        titleSx={{ fontWeight: 800, mb: { xs: 2, sm: 0 } }}
       />
 
       {/* Contact section */}

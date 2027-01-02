@@ -15,6 +15,7 @@ import MKTypography from "components/MKTypography";
 // Lazy YouTube facade — loads the player iframe only on click / when idle
 // so slow connections do not pay the ~500 KB player JS cost up front.
 import LazyYouTube from "components/LazyMedia/LazyYouTube";
+import { sectionHeadingSx } from "utils/fonts";
 
 function Journey() {
   const { t } = useTranslation();
@@ -112,17 +113,8 @@ function Journey() {
             <MKBox mb={{ xs: 2, sm: 2.5, md: 3 }} px={{ xs: 1, sm: 2, md: 2 }}>
               <MKTypography
                 variant="h3"
-                fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
                 sx={{
-                  letterSpacing: "0.05rem",
-                  fontSize: {
-                    xs: "1.2rem",
-                    sm: "1.3rem",
-                    md: "1.75rem",
-                    lg: "1.875rem",
-                    xl: "2rem",
-                  },
-                  fontWeight: "600",
+                  ...sectionHeadingSx(),
                   textAlign: "center",
                   mb: { xs: 2.5, sm: 3, md: 3.5 },
                 }}

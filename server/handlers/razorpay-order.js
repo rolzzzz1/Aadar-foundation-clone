@@ -24,11 +24,19 @@ module.exports = async function handler(req, res) {
 
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
-    return res.status(405).json({ error: "Method not allowed" });
+    return res
+      .status(405)
+      .json({
+        error: "This request could not be completed. Please refresh the page and try again.",
+      });
   }
 
   if (!originIsAllowed(req)) {
-    return res.status(403).json({ error: "Forbidden" });
+    return res
+      .status(403)
+      .json({
+        error: "This request could not be completed. Please refresh the page and try again.",
+      });
   }
 
   if (!applyRateLimit(req, res, LIMITS.order)) return;
@@ -41,7 +49,7 @@ module.exports = async function handler(req, res) {
     (req.headers && (req.headers["content-length"] || req.headers["Content-Length"])) || 0
   );
   if (contentLength > MAX_BODY_BYTES) {
-    return res.status(413).json({ error: "Payload too large" });
+    return res.status(413).json({ error: "This request is too large. Please try again." });
   }
 
   const keyId = process.env.RAZORPAY_KEY_ID;
@@ -55,20 +63,14 @@ module.exports = async function handler(req, res) {
 
   if (!isProduction() && keyMode === "live") {
     return res.status(400).json({
-      error:
-        "Live Razorpay keys cannot be used in local development. Switch Dashboard to Test Mode and use rzp_test_ keys in .env.",
+      error: "Online payment is not available right now. Please try again later or contact us.",
     });
   }
 
   if (!keyId || !keySecret) {
     if (!isProduction()) {
       return res.status(500).json({
-        error: "Missing Razorpay server environment variables",
-        details: {
-          hasKeyId: !!keyId,
-          hasKeySecret: !!keySecret,
-          hint: "Add RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, and REACT_APP_RAZORPAY_KEY_ID to .env.local in the project root, then restart npm start.",
-        },
+        error: "Online payment is not available right now. Please try again later or contact us.",
       });
     }
     return res.status(500).json({
@@ -78,7 +80,9 @@ module.exports = async function handler(req, res) {
 
   const body = getJsonBody(req);
   if (body == null || typeof body !== "object") {
-    return res.status(400).json({ error: "Invalid request body." });
+    return res
+      .status(400)
+      .json({ error: "We could not read your details. Please refresh the page and try again." });
   }
 
   let amountPaise;
@@ -117,8 +121,7 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({ error: notesResult.error });
   }
   const notes = notesResult.notes;
-  const fallbackLabel =
-    programLabel || formatGeneralDonationLabel(Math.round(amountPaise / 100));
+  const fallbackLabel = programLabel || formatGeneralDonationLabel(Math.round(amountPaise / 100));
   notes.purpose = fallbackLabel;
   if (!notes.note) {
     notes.note = fallbackLabel;

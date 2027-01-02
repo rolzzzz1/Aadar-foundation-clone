@@ -92,6 +92,7 @@ import {
 import { resolveMembershipEntry, getMembershipAmountInr } from "utils/membership";
 import { buildDonationReceiptRecord } from "utils/buildDonationReceiptRecord";
 import { saveDonationReceipt } from "utils/donationReceiptStorage";
+import { TITLE_FONT_FAMILY } from "utils/fonts";
 
 const PRESET_AMOUNTS = Object.freeze([501, 1001, 3001, 5001, 15001]);
 const MOST_CHOSEN_AMOUNT = 1001;
@@ -140,8 +141,7 @@ function localizeValidationError(error, errors, lang) {
 const AADAR_ORG_PAN = "AAIAA2457N";
 const AADAR_80G_REG_NO = "AAIAA2457N24BP01";
 
-const HEADING_FONT =
-  '"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif';
+const HEADING_FONT = TITLE_FONT_FAMILY;
 const BODY_FONT = '"Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif';
 
 const INDIAN_STATES = [
@@ -448,7 +448,13 @@ function loadRazorpayCheckoutScript() {
     );
     if (existing) {
       existing.addEventListener("load", () => resolve(true));
-      existing.addEventListener("error", () => reject(new Error("Failed to load Razorpay script")));
+      existing.addEventListener("error", () =>
+        reject(
+          new Error(
+            "Online payment is not available right now. Please try again later or contact us."
+          )
+        )
+      );
       return;
     }
 
@@ -456,7 +462,12 @@ function loadRazorpayCheckoutScript() {
     script.src = "https://checkout.razorpay.com/v1/checkout.js";
     script.async = true;
     script.onload = () => resolve(true);
-    script.onerror = () => reject(new Error("Failed to load Razorpay script"));
+    script.onerror = () =>
+      reject(
+        new Error(
+          "Online payment is not available right now. Please try again later or contact us."
+        )
+      );
     document.body.appendChild(script);
   });
 }
@@ -697,7 +708,7 @@ export default function RazorpayTestPage() {
 
         if (!res.ok) {
           setApiSetupWarning(
-            "Payment API is not reachable. Run npm start and check the terminal labeled [api]."
+            "Online payment is not available right now. Please try again later or contact us."
           );
           return;
         }
@@ -705,7 +716,7 @@ export default function RazorpayTestPage() {
         const rz = data && data.razorpay;
         if (rz && (!rz.key_id || !rz.key_secret)) {
           setApiSetupWarning(
-            "Razorpay server keys are missing. Copy .env.example to .env.local, add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET, then restart npm start."
+            "Online payment is not available right now. Please try again later or contact us."
           );
           return;
         }
@@ -714,7 +725,7 @@ export default function RazorpayTestPage() {
       } catch {
         if (!cancelled) {
           setApiSetupWarning(
-            "Payment API is not reachable. Run npm start (not npm run start:web alone) and check the [api] terminal."
+            "Online payment is not available right now. Please try again later or contact us."
           );
         }
       }
@@ -834,9 +845,7 @@ export default function RazorpayTestPage() {
       return;
     }
     if (!isRazorpayTestKey(keyId) && process.env.NODE_ENV === "development") {
-      setError(
-        "Use Test Mode keys (rzp_test_...) in .env for local checkout. Live keys trigger real / international compliance flows."
-      );
+      setError("Online payment is not available right now. Please try again later or contact us.");
       return;
     }
     if (!formValid) {
@@ -927,6 +936,7 @@ export default function RazorpayTestPage() {
                   keyId,
                   verified: paymentOk,
                   receiptEmailSent: !!(verification && verification.receipt_email_sent),
+                  receiptAccessToken: (verification && verification.receipt_access_token) || "",
                   subscriptionId: response.razorpay_subscription_id,
                   frequency: membershipFrequency,
                   errorDescription: paymentOk
@@ -958,7 +968,9 @@ export default function RazorpayTestPage() {
                   verified: false,
                   subscriptionId: response.razorpay_subscription_id,
                   frequency: membershipFrequency,
-                  errorDescription: (e && e.message) || String(e),
+                  errorDescription:
+                    (e && e.message) ||
+                    "We could not confirm this payment. Please try again, or contact us with your payment ID.",
                 })
               );
             }
@@ -985,9 +997,7 @@ export default function RazorpayTestPage() {
               subscriptionId: subscription.subscription_id,
               frequency: membershipFrequency,
               errorCode: err.code || "",
-              errorDescription: formatRazorpayPaymentFailedError(err, {
-                testMode: isRazorpayTestKey(keyId),
-              }),
+              errorDescription: formatRazorpayPaymentFailedError(err),
             })
           );
         });
@@ -1097,6 +1107,7 @@ export default function RazorpayTestPage() {
                 keyId,
                 verified: paymentOk,
                 receiptEmailSent: !!(verification && verification.receipt_email_sent),
+                receiptAccessToken: (verification && verification.receipt_access_token) || "",
                 errorDescription: paymentOk
                   ? ""
                   : verificationFailureMessage(
@@ -1125,7 +1136,9 @@ export default function RazorpayTestPage() {
                   orderProgram?.label || formatGeneralDonationLabel(amountCheck.valueInr),
                 keyId,
                 verified: false,
-                errorDescription: (e && e.message) || String(e),
+                errorDescription:
+                  (e && e.message) ||
+                  "We could not confirm this payment. Please try again, or contact us with your payment ID.",
               })
             );
           }
@@ -1159,9 +1172,7 @@ export default function RazorpayTestPage() {
             programLabel: resolvedProgramLabel,
             keyId,
             errorCode: err.code || "",
-            errorDescription: formatRazorpayPaymentFailedError(err, {
-              testMode: isRazorpayTestKey(keyId),
-            }),
+            errorDescription: formatRazorpayPaymentFailedError(err),
           })
         );
       });
@@ -1169,7 +1180,10 @@ export default function RazorpayTestPage() {
       rzp.open();
       setBusyPhase("awaitingPayment");
     } catch (e) {
-      setError((e && e.message) || String(e));
+      setError(
+        (e && e.message) ||
+          "Online payment is not available right now. Please try again later or contact us."
+      );
       resetPaymentUi();
     }
   }, [
@@ -1294,7 +1308,7 @@ export default function RazorpayTestPage() {
                     variant="h5"
                     sx={{
                       fontFamily: HEADING_FONT,
-                      fontWeight: 500,
+                      fontWeight: 800,
                       color: brandGreen,
                       fontSize: { xs: "1.35rem", sm: "1.5rem" },
                       lineHeight: 1.25,
@@ -1488,7 +1502,7 @@ export default function RazorpayTestPage() {
                     variant="h4"
                     sx={{
                       fontFamily: HEADING_FONT,
-                      fontWeight: 500,
+                      fontWeight: 800,
                       fontSize: { xs: "1.4rem", sm: "1.65rem" },
                       color: "#1f2a44",
                       lineHeight: 1.2,

@@ -1,6 +1,14 @@
 /* Fonts are loaded via link tags in index.html for better performance */
 /* Using font-display: swap to prevent invisible text during font load */
 
+@font-face {
+  font-family: "Nunito Subtitle";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./assets/fonts/Nunito-Bold.woff2") format("woff2");
+}
+
 /* Ensure consistent scaling across environments */
 html {
   font-size: 16px;
@@ -198,7 +206,12 @@ html[lang="hi"] .contact-label-follow {
   }
 }
 
-/* Set font size for team section title in Hindi ("आदर फाउंडेशन (स्वर्ग सदन आश्रम)") */
+/* Set font size for team section title in Hindi ("आदर फाउंडेशन") */
+html[lang="hi"] .team-section-ashram {
+  font-size: 1.15rem !important;
+  font-weight: 600 !important;
+}
+
 html[lang="hi"] .team-section-title,
 html[lang="hi"] .team-section-title.MuiTypography-h4,
 html[lang="hi"] .team-section-title.MKTypography-h4 {

@@ -1,25 +1,20 @@
-const { applySecurityHeaders, getJsonBody, isProduction } = require("../_lib/donation");
+const { applySecurityHeaders, getJsonBody } = require("../_lib/donation");
 const { syncMissingCapturedPayments } = require("../_lib/donationPersist");
 const { applyRateLimit, LIMITS } = require("../_lib/rateLimit");
+const { requireAdminSession } = require("../_lib/adminSession");
 
 function header(req, name) {
   if (!req.headers) return "";
   return String(req.headers[name] || req.headers[name.toLowerCase()] || "").trim();
 }
 
-function authorized(req) {
+async function authorized(req) {
   const cronSecret = String(process.env.CRON_SECRET || "").trim();
   const authorization = header(req, "authorization");
-  if (cronSecret && authorization === `Bearer ${cronSecret}`) return true;
+  if (cronSecret && authorization === `Bearer ${cronSecret}`) return { ok: true };
 
-  const configuredSecret = String(process.env.ADMIN_RECEIPT_SECRET || "").trim();
-  const configuredUsername = String(process.env.ADMIN_RECEIPT_USERNAME || "").trim();
-  if (!configuredSecret) return !isProduction();
-
-  const providedUser = header(req, "x-admin-receipt-username");
-  const providedSecret = header(req, "x-admin-receipt-secret");
-  if (configuredUsername && providedUser !== configuredUsername) return false;
-  return providedSecret === configuredSecret;
+  const session = await requireAdminSession(req, { csrf: req.method !== "GET" });
+  return session;
 }
 
 module.exports = async function handler(req, res) {
@@ -27,11 +22,16 @@ module.exports = async function handler(req, res) {
 
   if (req.method !== "POST" && req.method !== "GET") {
     res.setHeader("Allow", "GET, POST");
-    return res.status(405).json({ error: "Method not allowed" });
+    return res.status(405).json({
+      error: "This request could not be completed. Please refresh the page and try again.",
+    });
   }
 
-  if (!authorized(req)) {
-    return res.status(403).json({ error: "Forbidden" });
+  const auth = await authorized(req);
+  if (!auth.ok) {
+    return res.status(auth.status || 403).json({
+      error: auth.error || "This request could not be completed. Please refresh the page and try again.",
+    });
   }
 
   if (!applyRateLimit(req, res, LIMITS.qrSync)) return;
@@ -47,10 +47,8 @@ module.exports = async function handler(req, res) {
     });
     return res.status(200).json({ ok: true, ...summary });
   } catch (err) {
-    const message = err && err.message ? err.message : "Could not sync Razorpay payments.";
-    if (!isProduction()) {
-      return res.status(502).json({ error: message });
-    }
-    return res.status(502).json({ error: "Could not sync Razorpay payments." });
+    // eslint-disable-next-line no-console
+    console.error("[razorpay-qr-sync]", err && err.message ? err.message : err);
+    return res.status(502).json({ error: "Could not check payments right now. Please try again." });
   }
 };

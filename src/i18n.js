@@ -6,7 +6,7 @@ import Backend from "i18next-http-backend";
 import enTranslation from "./locales/en/translation.json";
 
 const SECONDARY_FONTS_URL =
-  "https://fonts.googleapis.com/css2?family=Hind:wght@400;600;700&family=Mukta:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;700&family=Pacifico&display=swap";
+  "https://fonts.googleapis.com/css2?family=Hind:wght@400;600;700&family=Mukta:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;700&display=swap";
 
 function loadSecondaryFonts() {
   if (typeof document === "undefined" || document.getElementById("aadar-secondary-fonts")) {
@@ -35,7 +35,7 @@ i18n
     backend: {
       // Query string changes the URL so a browser that cached the previous
       // Hindi file (Cache-Control max-age) does not keep "फिर से स्वागत है".
-      loadPath: `${process.env.PUBLIC_URL || ""}/locales/{{lng}}/translation.json?v=6`,
+      loadPath: `${process.env.PUBLIC_URL || ""}/locales/{{lng}}/translation.json?v=11`,
       requestOptions: {
         cache: "no-cache",
       },

@@ -2,7 +2,7 @@ import Box from "@mui/material/Box";
 import CriticalImage from "components/CriticalImage";
 import { BRAND_LOGOS, publicAsset } from "utils/brandAssets";
 
-const heroImage = publicAsset("/assets/images/mainThemeImages/aadar-main-black2.webp");
+const heroImage = publicAsset("/assets/images/mainThemeImages/aadar-main-black2-mobile.webp");
 
 /** Static mobile hero shell shown while the Home chunk loads — improves mobile FCP/LCP. */
 export default function MobileHomeFallback() {
@@ -39,8 +39,8 @@ export default function MobileHomeFallback() {
         }}
       />
       <CriticalImage
-        src={BRAND_LOGOS.hindiYellow.fallback}
-        fallbackSrc={BRAND_LOGOS.hindiYellow.primary}
+        src={BRAND_LOGOS.hindiYellow.primary}
+        fallbackSrc={BRAND_LOGOS.hindiYellow.fallback}
         reserveWidth={120}
         reserveHeight={120}
         alt=""

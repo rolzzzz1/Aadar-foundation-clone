@@ -2,6 +2,7 @@
   "navbar": {
     "title": "Aadar Foundation",
     "subTitle": "A Home for Homeless & Unclaimed People",
+    "newYear": "Happy New Year",
     "donateBtn": "Donate",
     "navItems": {
       "Home": "Home",
@@ -110,7 +111,10 @@
       }
     },
     "heroSection": {
-      "happyNewYear": "Happy New Year 2026",
+      "happyNewYear": "Happy New Year 2027",
+      "newYearLead": "Welcoming",
+      "newYearWith": "with",
+      "newYearHope": "Hope, Care & Compassion",
       "ctaButton": "Help Today",
       "ctaButtonSlide2": "Support a Story",
       "clickForNextStory": "Click for next story",
@@ -246,7 +250,8 @@
       }
     },
     "teamSection": {
-      "title": "Aadar Foundation ( Swarg Sadan Ashram )",
+      "title": "Aadar Foundation",
+      "titleSub": "( Swarg Sadan Ashram )",
       "subTitle1": "Meet the team behind",
       "subTitle2": "We started our journey with a team of seven <1 /> and continue to move forward together.",
       "member1": {
@@ -773,8 +778,8 @@
     "amountAdjusted": "The amount in the link was outside the allowed range and has been adjusted.",
     "programLocked": "Program: <1>{{label}}</1> — amount is locked to ₹{{amount}}.",
     "amountPrefilled": "<1>{{label}}</1> — ₹{{amount}} pre-selected from the donate page. You can change the amount below.",
-    "missingKey": "Set <code>REACT_APP_RAZORPAY_KEY_ID</code> (public test key) for checkout.",
-    "liveKeyWarning": "Your key is <1>Live</1> (<2>rzp_live_</2>). Local testing must use <3>Test Mode</3> keys (<4>rzp_test_</4>) from the Razorpay Dashboard toggle.",
+    "missingKey": "Online payment is not available right now. Please try again later or contact us.",
+    "liveKeyWarning": "Online payment is not available right now. Please try again later or contact us.",
     "fixFieldsError": "Please correct the fields shown in red before continuing.",
     "backToDonatePageLink": "Back to donate page",
     "cancelDonationTitle": "Cancel donation?",
@@ -839,13 +844,13 @@
     "lookupAlertBold": "Your payment may already be successful.",
     "lookupAlertRest": "Enter your details below to retrieve your receipt.",
     "lookupTitle": "Find your receipt",
-    "lookupBody": "If you closed the tab during payment, enter your Payment ID and PAN to fetch your receipt again. Email is optional.",
+    "lookupBody": "If you closed the tab during payment, enter your Payment ID and any two of email, mobile number, and PAN.",
     "lookupPaymentId": "Payment ID",
     "lookupEmail": "Email",
     "lookupPan": "PAN",
     "lookupButton": "Fetch receipt",
     "lookupBusy": "Fetching…",
-    "lookupInvalid": "Please enter a valid Payment ID and PAN. Email is optional.",
+    "lookupInvalid": "Please enter a valid Payment ID and any two of email, mobile number, and PAN.",
     "lookupNotFound": "Receipt not found. Please check your details or contact us with your payment ID.",
     "lookupFailed": "Could not fetch receipt right now. Please try again or contact us with your payment ID.",
     "lookupHint": "Tip: You can find the Payment ID in your bank/UPI message or Razorpay payment confirmation.",
@@ -943,13 +948,13 @@
     },
     "tabOnline": "Online Donations via Razorpay",
     "tabUpi": "Donated via Direct QR or Bank Transfer",
-    "onlineHint": "Online donations only. Enter the email or mobile number you used when donating to find your donations and download receipts.",
+    "onlineHint": "Online donations only. Enter any two of the email, mobile number, and PAN you used when donating.",
     "contactEmail": "Email",
     "contactMobile": "Mobile",
     "contactInvalid": "Please enter a valid email or 10-digit mobile number.",
     "findDonations": "Find my donations",
     "listTitle": "Your donations",
-    "listEmpty": "No donations found for this email or mobile number.",
+    "listEmpty": "No donations found. Please check your details.",
     "viewReceipt": "View receipt",
     "upiHint": "After paying via our UPI QR code, enter your bank/UPI transaction reference (UTR) to get your receipt.",
     "upiTabLookup": "Download again",
@@ -1008,7 +1013,7 @@
     "trustBadge": "Aadar Foundation is a registered NGO committed to transparency and accountability.",
     "knowMore": "Know more about us",
     "impactTitle": "Your Impact in Action",
-    "cardSubtitle": "Enter the email address or mobile number used during your donation.",
+    "cardSubtitle": "Enter any two of the email, mobile number, and PAN used during your donation.",
     "dataSafeNote": "Your data is safe with us. We use it only to help you retrieve your receipt.",
     "impact": {
       "lives": {
@@ -1224,6 +1229,11 @@
     "emailFailedOnly": "Failed receipt emails",
     "emailNoFailures": "No failed receipt emails.",
     "emailAlreadySending": "A receipt email is already being sent for this donation.",
+    "emailNoDonorAddress": "This receipt has no email address.",
+    "emailNotCaptured": "A receipt can be emailed only after the payment is complete.",
+    "emailInvalidRecipient": "This email address cannot receive the receipt. Please check the address and try again.",
+    "emailPdfFailed": "The receipt file could not be prepared, so the email was not sent. Please try again.",
+    "emailNotReady": "Receipt email is not available right now. Please try again later.",
     "emailFailuresTitle": "Receipt emails that failed",
     "emailTrackingUnavailable": "Receipt email tracking is not available yet."
   }

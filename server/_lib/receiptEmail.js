@@ -1,7 +1,11 @@
 const { buildOfficialReceiptPdf } = require("./receiptPdfServer");
 const { readLogoBuffer } = require("./receiptHtmlServer");
 const { donationRowToReceiptRecord, isCapturedStatus } = require("./receiptRecord");
-const { markReceiptEmailSent } = require("./donationRecord");
+const {
+  markReceiptEmailSent,
+  fetchDonationByPaymentId,
+  isStoreConfigured,
+} = require("./donationRecord");
 const { recordReceiptEmailAttempt } = require("./receiptEmailAttempts");
 const { buildReceiptViewModel } = require("./receiptFormatServer");
 
@@ -341,15 +345,24 @@ async function sendDonationReceiptEmail(row, options = {}) {
     return { sent: false, reason: "not_configured" };
   }
 
-  const email = String(options.toEmail || (row && row.donor_email) || "").trim();
+  let source = row;
+  if (row && row.payment_id && isStoreConfigured()) {
+    const fresh = await fetchDonationByPaymentId(row.payment_id);
+    if (!fresh) {
+      return { sent: false, reason: "missing_row" };
+    }
+    source = fresh;
+  }
+
+  const email = String(options.toEmail || (source && source.donor_email) || "").trim();
   if (!email || email.length < 5 || !email.includes("@")) {
     return { sent: false, reason: "no_email" };
   }
-  if (!isCapturedStatus(row.status)) {
+  if (!isCapturedStatus(source.status)) {
     return { sent: false, reason: "not_captured" };
   }
 
-  const record = donationRowToReceiptRecord(row, options);
+  const record = donationRowToReceiptRecord(source, options);
 
   let buffer;
   let filename;
@@ -430,6 +443,36 @@ async function sendDonationReceiptEmail(row, options = {}) {
 
 function attemptErrorMessage(err) {
   return err && err.message ? err.message : String(err || "Email send failed.");
+}
+
+function userFacingReceiptEmailError(reason, detail) {
+  const code = String(reason || "");
+  if (code === "no_email") return "This receipt has no email address.";
+  if (code === "not_captured") {
+    return "A receipt can be emailed only after the payment is complete.";
+  }
+  if (code === "missing_row") return "Receipt not found.";
+  if (code === "duplicate_request") {
+    return "This receipt email is already being sent. Please wait a moment.";
+  }
+  if (code === "not_configured") {
+    return "Receipt email is not available right now. Please try again later.";
+  }
+
+  const text = String(detail || "").toLowerCase();
+  if (
+    text.includes("invalid `to`") ||
+    text.includes("invalid to") ||
+    text.includes("example.com") ||
+    text.includes("testing email") ||
+    text.includes("validation_error")
+  ) {
+    return "This email address cannot receive the receipt. Please check the address and try again.";
+  }
+  if (text.includes("pdf attachment")) {
+    return "The receipt file could not be prepared, so the email was not sent. Please try again.";
+  }
+  return "The receipt email could not be sent. Please try again.";
 }
 
 async function noteAttempt(row, status, extra) {
@@ -541,4 +584,5 @@ module.exports = {
   sendDonationReceiptEmail,
   trySendReceiptEmail,
   buildReceiptEmailHtml,
+  userFacingReceiptEmailError,
 };

@@ -15,6 +15,7 @@ const {
 const { applyRateLimit, LIMITS } = require("../_lib/rateLimit");
 const { normalizePan, buildClientReceiptFromRazorpay } = require("../_lib/receiptPayload");
 const { persistCapturedDonation } = require("../_lib/donationPersist");
+const { withReceiptAccessToken } = require("../_lib/receiptAccess");
 
 const MAX_BODY_BYTES = 2 * 1024;
 
@@ -27,13 +28,21 @@ module.exports = async function handler(req, res) {
 
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
-    return res.status(405).json({ error: "Method not allowed" });
+    return res
+      .status(405)
+      .json({
+        error: "This request could not be completed. Please refresh the page and try again.",
+      });
   }
 
   if (!applyRateLimit(req, res, LIMITS.confirm)) return;
 
   if (!originIsAllowed(req)) {
-    return res.status(403).json({ error: "Forbidden" });
+    return res
+      .status(403)
+      .json({
+        error: "This request could not be completed. Please refresh the page and try again.",
+      });
   }
 
   if (!paymentsAreEnabled()) {
@@ -44,12 +53,14 @@ module.exports = async function handler(req, res) {
     (req.headers && (req.headers["content-length"] || req.headers["Content-Length"])) || 0
   );
   if (contentLength > MAX_BODY_BYTES) {
-    return res.status(413).json({ error: "Payload too large" });
+    return res.status(413).json({ error: "This request is too large. Please try again." });
   }
 
   const body = getJsonBody(req);
   if (body == null || typeof body !== "object") {
-    return res.status(400).json({ error: "Invalid request body." });
+    return res
+      .status(400)
+      .json({ error: "We could not read your details. Please refresh the page and try again." });
   }
 
   const paymentId = String(body.payment_id || body.paymentId || "").trim();
@@ -58,7 +69,12 @@ module.exports = async function handler(req, res) {
   const locale = body.locale === "hi" ? "hi" : "en";
 
   if (!validateRzpId(paymentId) || !validateRzpId(orderId) || donorPan.length !== 10) {
-    return res.status(400).json({ error: "We could not confirm this payment. Please try again, or contact us with your payment ID." });
+    return res
+      .status(400)
+      .json({
+        error:
+          "We could not confirm this payment. Please try again, or contact us with your payment ID.",
+      });
   }
 
   let order = null;
@@ -117,11 +133,13 @@ module.exports = async function handler(req, res) {
     locale,
   });
 
-  const receiptRecord = {
-    ...built.record,
-    receiptNo:
-      (persisted.row && persisted.row.receipt_no) || built.record.receiptNo || "",
-  };
+  const receiptRecord = withReceiptAccessToken(
+    {
+      ...built.record,
+      receiptNo: (persisted.row && persisted.row.receipt_no) || built.record.receiptNo || "",
+    },
+    persisted.row
+  );
 
   return res.status(200).json({
     ok: true,

@@ -99,6 +99,7 @@ Without these on Vercel **Production**, payments still appear in Razorpay but **
 |------|--------|
 | `SUPABASE_URL` | Project URL from Supabase → Settings → API |
 | `SUPABASE_SERVICE_ROLE_KEY` | **service_role** key (server only — never expose to React) |
+| `RECEIPT_PDF_TOKEN_SECRET` | Unique random secret, at least 32 characters. Signs receipt access tokens. Do not reuse the service-role key. Server only. |
 
 1. In Supabase → **SQL Editor**, run `supabase/donations.sql` once.
 2. Add both variables in Vercel → **Redeploy**.
@@ -172,7 +173,7 @@ sequenceDiagram
 - After payment, donor sees `/donation/success` with on-screen receipt + **Download PDF** (English/Hindi).
 - Receipt data is stored in **browser `sessionStorage`** for that tab/session only.
 - Permanent copy is in **Supabase** (`donations` table) when env vars are set.
-- Optional recovery API: `POST /api/donation-receipt` with `payment_id`, `donor_email`, `donor_pan` (must match Supabase row). UI for “retrieve receipt” can be added later.
+- Recovery API: `POST /api/donation-receipt` with `payment_id` and any two of the stored email, mobile, and PAN. A matching lookup returns a short-lived receipt access token. Public PDF downloads require that token.
 
 ---
 
@@ -198,6 +199,7 @@ sequenceDiagram
 | `RAZORPAY_WEBHOOK_SECRET` | From Live webhook (Sensitive) |
 | `SUPABASE_URL` | Project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | service_role key (Sensitive, server only) |
+| `RECEIPT_PDF_TOKEN_SECRET` | Unique random secret, at least 32 characters (Sensitive, server only) |
 | `ALLOWED_ORIGINS` | `https://www.aadarfoundation.org,https://aadarfoundation.org` |
 
 **Critical:** `REACT_APP_RAZORPAY_KEY_ID` and `RAZORPAY_KEY_ID` must be the **same mode** (both live). The checkout page detects a mismatch and blocks payment.

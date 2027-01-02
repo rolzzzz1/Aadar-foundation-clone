@@ -81,9 +81,9 @@ const LIMITS = Object.freeze({
   order: { bucket: "razorpay-order", max: 20, windowMs: 15 * 60 * 1000 },
   verify: { bucket: "razorpay-verify", max: 40, windowMs: 15 * 60 * 1000 },
   receipt: { bucket: "donation-receipt", max: 12, windowMs: 15 * 60 * 1000 },
-  receiptPdf: { bucket: "donation-receipt-pdf", max: 20, windowMs: 15 * 60 * 1000 },
-  receiptList: { bucket: "donation-receipt-list", max: 10, windowMs: 15 * 60 * 1000 },
-  receiptUpi: { bucket: "donation-receipt-upi", max: 10, windowMs: 15 * 60 * 1000 },
+  receiptPdf: { bucket: "donation-receipt-pdf", max: 12, windowMs: 15 * 60 * 1000 },
+  receiptList: { bucket: "donation-receipt-list", max: 6, windowMs: 15 * 60 * 1000 },
+  receiptUpi: { bucket: "donation-receipt-upi", max: 6, windowMs: 15 * 60 * 1000 },
   confirm: { bucket: "donation-confirm", max: 20, windowMs: 15 * 60 * 1000 },
   adminReceipt: { bucket: "admin-donation-receipt", max: 15, windowMs: 15 * 60 * 1000 },
   qrSync: { bucket: "razorpay-qr-sync", max: 8, windowMs: 15 * 60 * 1000 },
@@ -92,9 +92,14 @@ const LIMITS = Object.freeze({
   membershipVerify: { bucket: "membership-subscription-verify", max: 30, windowMs: 15 * 60 * 1000 },
 });
 
+function resetRateLimitBuckets() {
+  buckets.clear();
+}
+
 module.exports = {
   applyRateLimit,
   checkRateLimit,
   getClientIp,
+  resetRateLimitBuckets,
   LIMITS,
 };

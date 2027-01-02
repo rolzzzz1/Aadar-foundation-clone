@@ -76,20 +76,31 @@ const envFilesLoaded = loadEnvFiles();
 applyDevTlsWorkaround();
 
 function setCors(nodeReq, nodeRes) {
-  const origin = nodeReq.headers.origin || "*";
-  nodeRes.setHeader("Access-Control-Allow-Origin", origin);
-  nodeRes.setHeader("Vary", "Origin");
+  const origin = String(nodeReq.headers.origin || "");
+  const allowed = new Set(["http://localhost:3000", "http://127.0.0.1:3000"]);
+  if (allowed.has(origin)) {
+    nodeRes.setHeader("Access-Control-Allow-Origin", origin);
+    nodeRes.setHeader("Access-Control-Allow-Credentials", "true");
+    nodeRes.setHeader("Vary", "Origin");
+  }
   nodeRes.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
-  nodeRes.setHeader(
-    "Access-Control-Allow-Headers",
-    "Content-Type, Accept, X-Admin-Receipt-Secret, X-Admin-Receipt-Username"
-  );
+  nodeRes.setHeader("Access-Control-Allow-Headers", "Content-Type, Accept, X-Admin-CSRF");
 }
 
 function createMockRes(nodeReq, nodeRes) {
   const res = {
+    getHeader(name) {
+      return nodeRes.getHeader(name);
+    },
     setHeader(name, value) {
-      if (!nodeRes.headersSent) nodeRes.setHeader(name, value);
+      if (nodeRes.headersSent) return res;
+      if (String(name).toLowerCase() === "set-cookie") {
+        const prev = nodeRes.getHeader("Set-Cookie");
+        const next = Array.isArray(value) ? value : [value];
+        nodeRes.setHeader("Set-Cookie", prev ? [].concat(prev, next) : next);
+        return res;
+      }
+      nodeRes.setHeader(name, value);
       return res;
     },
     status(code) {

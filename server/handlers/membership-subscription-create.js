@@ -1,7 +1,7 @@
 /**
- * Create a Razorpay recurring membership Subscription (Supporter/Sustainer/Patron ×
+ * Create a Razorpay recurring membership Subscription (Supporter/Sustainer/Patron ï¿½
  * Monthly/Yearly). Mirrors api/razorpay-order.js but returns a `subscription_id` for
- * Razorpay Standard Checkout instead of an `order_id` — see src/utils/razorpayCheckout.js
+ * Razorpay Standard Checkout instead of an `order_id` ï¿½ see src/utils/razorpayCheckout.js
  * (`buildRazorpaySubscriptionCheckoutOptions`) and api/membership-subscription-verify.js.
  */
 const { createPlan, createSubscription } = require("../_lib/razorpaySubscriptions");
@@ -38,7 +38,7 @@ async function getOrCreatePlanId({
     period: frequencyConfig.period,
     interval: frequencyConfig.interval,
     item: {
-      name: `${tierLabel} Membership — ?${amountInr.toLocaleString("en-IN")}/${
+      name: `${tierLabel} Membership ï¿½ ?${amountInr.toLocaleString("en-IN")}/${
         frequencyKey === "yearly" ? "year" : "month"
       }`,
       amount: amountPaise,
@@ -55,11 +55,19 @@ module.exports = async function handler(req, res) {
 
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
-    return res.status(405).json({ error: "Method not allowed" });
+    return res
+      .status(405)
+      .json({
+        error: "This request could not be completed. Please refresh the page and try again.",
+      });
   }
 
   if (!originIsAllowed(req)) {
-    return res.status(403).json({ error: "Forbidden" });
+    return res
+      .status(403)
+      .json({
+        error: "This request could not be completed. Please refresh the page and try again.",
+      });
   }
 
   if (!applyRateLimit(req, res, LIMITS.membershipCreate)) return;
@@ -72,7 +80,7 @@ module.exports = async function handler(req, res) {
     (req.headers && (req.headers["content-length"] || req.headers["Content-Length"])) || 0
   );
   if (contentLength > MAX_BODY_BYTES) {
-    return res.status(413).json({ error: "Payload too large" });
+    return res.status(413).json({ error: "This request is too large. Please try again." });
   }
 
   const keyId = process.env.RAZORPAY_KEY_ID;
@@ -86,28 +94,26 @@ module.exports = async function handler(req, res) {
 
   if (!isProduction() && keyMode === "live") {
     return res.status(400).json({
-      error:
-        "Live Razorpay keys cannot be used in local development. Switch Dashboard to Test Mode and use rzp_test_ keys in .env.",
+      error: "Online payment is not available right now. Please try again later or contact us.",
     });
   }
 
   if (!keyId || !keySecret) {
     if (!isProduction()) {
       return res.status(500).json({
-        error: "Missing Razorpay server environment variables",
-        details: {
-          hasKeyId: !!keyId,
-          hasKeySecret: !!keySecret,
-          hint: "Add RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, and REACT_APP_RAZORPAY_KEY_ID to .env.local in the project root, then restart npm start.",
-        },
+        error: "Online payment is not available right now. Please try again later or contact us.",
       });
     }
-    return res.status(500).json({ error: "Payments are not configured." });
+    return res.status(500).json({
+      error: "Online payment is not available right now. Please try again later or contact us.",
+    });
   }
 
   const body = getJsonBody(req);
   if (body == null || typeof body !== "object") {
-    return res.status(400).json({ error: "Invalid request body." });
+    return res
+      .status(400)
+      .json({ error: "We could not read your details. Please refresh the page and try again." });
   }
 
   const tierKey = String(body.tierKey || "");
@@ -190,10 +196,12 @@ module.exports = async function handler(req, res) {
       // eslint-disable-next-line no-console
       console.error("membership-subscription-create error:", err);
       return res.status(502).json({
-        error: "Failed to create subscription",
+        error: "We could not start the membership payment. Please try again.",
         details: formatRazorpayError(err),
       });
     }
-    return res.status(502).json({ error: "Failed to create subscription." });
+    return res.status(502).json({
+      error: "We could not start the membership payment. Please try again.",
+    });
   }
 };

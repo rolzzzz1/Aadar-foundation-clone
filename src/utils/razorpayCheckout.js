@@ -122,7 +122,7 @@ export function buildRazorpaySubscriptionCheckoutOptions({
 }
 
 /** User-facing message from Razorpay `payment.failed` payload. */
-export function formatRazorpayPaymentFailedError(err, { testMode = false } = {}) {
+export function formatRazorpayPaymentFailedError(err) {
   const description = (err && (err.description || err.reason)) || "";
   const reason = (err && err.reason) || "";
   const isTokenError =
@@ -131,13 +131,6 @@ export function formatRazorpayPaymentFailedError(err, { testMode = false } = {})
     (err && err.code) === "INVALID_TOKEN";
 
   if (isTokenError) {
-    if (testMode) {
-      return (
-        "Payment could not be completed (Invalid Token). In Razorpay test mode, use a test card " +
-        "(e.g. 4111 1111 1111 1111, any future expiry/CVV) or test UPI success@razorpay — " +
-        "not a real card, Google Pay, or PhonePe. After changing .env keys, stop and run npm start again."
-      );
-    }
     return "The payment could not be confirmed. Please try again, or use another payment method.";
   }
 

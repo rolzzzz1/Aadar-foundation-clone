@@ -11,6 +11,8 @@ import PropTypes from "prop-types";
 // @mui material components
 import Container from "@mui/material/Container";
 import Icon from "@mui/material/Icon";
+import MenuIcon from "@mui/icons-material/Menu";
+import CloseIcon from "@mui/icons-material/Close";
 import Popper from "@mui/material/Popper";
 import Grow from "@mui/material/Grow";
 import Grid from "@mui/material/Grid";
@@ -30,8 +32,13 @@ import DefaultNavbarMobile from "examples/Navbars/DefaultNavbar/DefaultNavbarMob
 // Material Kit 2 React base styles
 import breakpoints from "assets/theme/base/breakpoints";
 import CriticalImage from "components/CriticalImage";
-import { BRAND_LOGOS } from "utils/brandAssets";
+import { BRAND_LOGOS, publicAsset } from "utils/brandAssets";
 import { DONATE_PAGE_PATH } from "utils/donation";
+import { HOME_PATH } from "utils/paths";
+import "./DefaultNavbar.css";
+
+const NEW_YEAR_BANNER_SRC = publicAsset("/assets/images/aadar-new-year-banner.webp?v=logo-5");
+const NEW_YEAR_BANNER_SM_SRC = publicAsset("/assets/images/aadar-new-year-banner-sm.webp?v=sm-3");
 
 function DefaultNavbar({
   // brand,
@@ -493,8 +500,6 @@ function DefaultNavbar({
     </Popper>
   );
 
-  const navbar = t("navbar");
-
   return (
     <Container
       sx={
@@ -523,6 +528,8 @@ function DefaultNavbar({
         sx={({ palette: { transparent: transparentColor, primary }, functions: { rgba } }) => ({
           backgroundColor: transparent ? transparentColor.main : rgba(primary.main, 0.8),
           backdropFilter: transparent ? "none" : { xs: "none", md: "saturate(200%) blur(10px)" },
+          minWidth: 0,
+          maxWidth: "100%",
         })}
         // sx={({ palette: { transparent: transparentColor, grey } }) => ({
         //   backgroundColor: transparent ? transparentColor.main : grey[400],
@@ -695,52 +702,31 @@ function DefaultNavbar({
           </MKBox>
           <MKBox display="flex" justifyContent="space-between" alignItems="center">
             <MKBox
-              // component={Link}
-              // to="/"
+              className="navbar-brand-cluster"
               lineHeight={1}
-              py={transparent ? 1.5 : 0.75}
+              py={0.25}
               pl={relative || transparent ? 0 : { xs: 0, lg: 1 }}
-              display="flex"
-              flexDirection="column"
-              maxWidth={{ xs: "200px", md: "220px", lg: "200px", xl: "250px" }}
+              minWidth={0}
             >
-              <MKTypography
-                variant="button"
-                fontWeight="bold"
-                color={light ? "white" : "dark"}
-                fontSize={{
-                  xs: "1rem",
-                  sm: "1rem",
-                  md: "1.125rem",
-                  lg: "1.125rem",
-                  xl: "1.25rem",
-                }}
-                lineHeight={1.25}
-                fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
+              <MKBox
+                component={Link}
+                to={HOME_PATH}
+                className="navbar-new-year-banner-link"
+                aria-label="Aadar Foundation home"
               >
-                {navbar.title}
-              </MKTypography>
+                <MKBox component="picture" className="navbar-new-year-banner-picture">
+                  <source media="(max-width: 991.98px)" srcSet={NEW_YEAR_BANNER_SM_SRC} />
+                  <MKBox
+                    component="img"
+                    src={NEW_YEAR_BANNER_SRC}
+                    alt="Aadar Foundation"
+                    className="navbar-new-year-banner"
+                  />
+                </MKBox>
+              </MKBox>
+            </MKBox>
 
-              <MKTypography
-                variant="button"
-                fontWeight="light"
-                lineHeight={1.25}
-                color={light ? "white" : "dark"}
-                display={{ xs: "inline", sm: "inline", md: "inline", lg: "inline" }}
-                fontSize={{
-                  xs: "0.68rem",
-                  sm: "0.68rem",
-                  md: "0.75rem",
-                  lg: "0.8rem",
-                  xl: "0.8rem",
-                }}
-                pt={0.25}
-                className="navbar-subtitle"
-              >
-                {navbar.subTitle}
-              </MKTypography>
-
-              {/* <MKBox display="flex" alignItems="center">
+            {/* <MKBox display="flex" alignItems="center">
                 <MKTypography
                   variant="button"
                   fontWeight="regular"
@@ -757,7 +743,6 @@ function DefaultNavbar({
                   <LanguageSelector />
                 </MKTypography>
               </MKBox> */}
-            </MKBox>
 
             <MKBox
               color="inherit"
@@ -1108,8 +1093,17 @@ function DefaultNavbar({
                 color={transparent ? "white" : "inherit"}
                 sx={{ cursor: "pointer" }}
                 onClick={openMobileNavbar}
+                role="button"
+                tabIndex={0}
+                aria-label={mobileNavbar ? "Close menu" : "Open menu"}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    openMobileNavbar();
+                  }
+                }}
               >
-                <Icon fontSize="default">{mobileNavbar ? "close" : "menu"}</Icon>
+                {mobileNavbar ? <CloseIcon fontSize="medium" /> : <MenuIcon fontSize="medium" />}
               </MKBox>
             </MKBox>
 

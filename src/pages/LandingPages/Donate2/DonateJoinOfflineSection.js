@@ -20,6 +20,7 @@ import SponsorPrabhujiCtaCards from "pages/LandingPages/shared/SponsorPrabhujiCt
 import donate2UpiQr from "assets/images/donate2-razorpay-qr.png";
 import { DONATION_RECEIPT_PATH } from "utils/donation";
 import { GALLERY_PATH } from "utils/paths";
+import { sectionHeadingSx } from "utils/fonts";
 
 function DonateJoinOfflineSection({
   donatePage,
@@ -69,13 +70,11 @@ function DonateJoinOfflineSection({
         <Grid item xs={12} textAlign="center">
           <MKTypography
             variant="h4"
-            fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
             sx={{
+              ...sectionHeadingSx(),
               fontSize: { xs: "1.28rem", sm: "1.6rem", md: "1.95rem" },
-              fontWeight: 500,
               color: "#1f2a44",
               py: { xs: 0.5, sm: 0.85 },
-              lineHeight: 1.25,
               px: { xs: 0.25, sm: 0 },
             }}
           >
@@ -176,12 +175,9 @@ function DonateJoinOfflineSection({
         >
           <MKTypography
             sx={{
-              fontFamily:
-                '"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif',
+              ...sectionHeadingSx(),
               fontSize: { xs: "1.35rem", sm: "1.7rem", md: "2.05rem" },
-              fontWeight: 500,
               color: "#1f2a44",
-              lineHeight: 1.25,
               px: { xs: 0.5, sm: 0 },
             }}
           >

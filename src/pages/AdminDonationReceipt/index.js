@@ -37,12 +37,12 @@ import LanguageSelector from "components/language-selector";
 import AdminReceiptRetrieve from "pages/AdminDonationReceipt/AdminReceiptRetrieve";
 import AdminReceiptUpdate from "pages/AdminDonationReceipt/AdminReceiptUpdate";
 import aadarLogo from "assets/images/logos/logo-aadar.jpg";
-import { formatApiErrorMessage, getApiUrl } from "utils/api";
+import { displayedAdminError } from "utils/receiptEmailMessage";
 import {
-  clearAdminSession,
-  readAdminSession,
+  checkAdminSession,
+  logoutAdminSession,
+  postAdminJson,
   verifyAdminLogin,
-  writeAdminSession,
 } from "utils/adminReceiptAuth";
 import {
   validateAddressLine,
@@ -81,44 +81,12 @@ function todayIsoDate() {
   return new Date().toISOString().slice(0, 10);
 }
 
-async function postAdminReceipt(body, { secret, username }) {
-  const url = getApiUrl("/api/admin-donation-receipt");
-  const res = await fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-      "X-Admin-Receipt-Secret": secret,
-      "X-Admin-Receipt-Username": username || "",
-    },
-    credentials: "same-origin",
-    body: JSON.stringify({ ...body, secret, username }),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(formatApiErrorMessage(data, res.status));
-  }
-  return data;
+async function postAdminReceipt(body) {
+  return postAdminJson("/api/admin-donation-receipt", body);
 }
 
-async function postAdminReceiptEmail(body, { secret, username }) {
-  const url = getApiUrl("/api/admin-donation-receipt-lookup");
-  const res = await fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-      "X-Admin-Receipt-Secret": secret,
-      "X-Admin-Receipt-Username": username || "",
-    },
-    credentials: "same-origin",
-    body: JSON.stringify({ ...body, secret, username }),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(formatApiErrorMessage(data, res.status));
-  }
-  return data;
+async function postAdminReceiptEmail(body) {
+  return postAdminJson("/api/admin-donation-receipt-lookup", body);
 }
 
 function validateForm(form, t) {
@@ -187,11 +155,11 @@ function buildPayload(form) {
 
 export default function AdminDonationReceiptPage() {
   const { t, i18n } = useTranslation();
-  const [adminSecret, setAdminSecret] = useState("");
   const [adminUsername, setAdminUsername] = useState("");
   const [secretInput, setSecretInput] = useState("");
   const [isSecretVisible, setIsSecretVisible] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
   const [unlocked, setUnlocked] = useState(false);
   const [adminView, setAdminView] = useState("menu"); // 'menu' | 'create' | 'update' | 'retrieve'
   const [form, setForm] = useState({
@@ -208,14 +176,20 @@ export default function AdminDonationReceiptPage() {
   const [result, setResult] = useState(null);
 
   useEffect(() => {
-    const session = readAdminSession();
-    if (session?.secret) {
-      // Keep session unlock, but never prefill login fields.
-      setAdminSecret(session.secret);
-      setAdminUsername(session.username || "");
-      setUnlocked(true);
-      setAdminView("menu");
-    }
+    let cancelled = false;
+    (async () => {
+      const session = await checkAdminSession();
+      if (cancelled) return;
+      if (session.ok) {
+        setAdminUsername(session.username || "");
+        setUnlocked(true);
+        setAdminView("menu");
+      }
+      setCheckingSession(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const previewRecord = useMemo(() => result?.record || null, [result]);
@@ -235,33 +209,26 @@ export default function AdminDonationReceiptPage() {
 
     try {
       setAuthBusy(true);
-      await verifyAdminLogin({ username, secret: trimmed });
+      const result = await verifyAdminLogin({ username, password: trimmed });
+      setAdminUsername(result.username || username);
+      setSecretInput("");
+      setUnlocked(true);
+      setAdminView("menu");
     } catch (err) {
       setError(t("adminPortal.invalidLogin"));
-      return;
     } finally {
       setAuthBusy(false);
     }
-
-    setAdminSecret(trimmed);
-    setUnlocked(true);
-    setAdminView("menu");
-    try {
-      writeAdminSession({ username, secret: trimmed });
-    } catch {
-      /* ignore */
-    }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await logoutAdminSession();
     setUnlocked(false);
-    setAdminSecret("");
     setAdminUsername("");
     setSecretInput("");
     setResult(null);
     setError("");
     setAdminView("menu");
-    clearAdminSession();
   };
 
   const updateField = (field) => (event) => {
@@ -283,10 +250,7 @@ export default function AdminDonationReceiptPage() {
     setBusy(true);
     try {
       const payload = buildPayload(form);
-      const response = await postAdminReceipt(payload, {
-        secret: adminSecret,
-        username: adminUsername,
-      });
+      const response = await postAdminReceipt(payload);
       setResult(response);
       setEmailMsg("");
       setSendToEmail("");
@@ -325,21 +289,22 @@ export default function AdminDonationReceiptPage() {
     setEmailTarget("donor");
     setEmailBusy(true);
     try {
-      const response = await postAdminReceiptEmail(
-        {
-          mode: "resend_email",
-          payment_id: previewRecord.paymentId,
-          receipt_no: result.receipt_no || previewRecord.receiptNo || "",
-          locale: previewRecord.locale === "hi" ? "hi" : "en",
-        },
-        { secret: adminSecret, username: adminUsername }
-      );
+      const response = await postAdminReceiptEmail({
+        mode: "resend_email",
+        payment_id: previewRecord.paymentId,
+        receipt_no: result.receipt_no || previewRecord.receiptNo || "",
+        locale: previewRecord.locale === "hi" ? "hi" : "en",
+      });
       const sentTo = response.email || donorEmail;
       const receiptNo = response.receipt_no || result.receipt_no || previewRecord.receiptNo || "";
       setEmailMsg(t("adminPortal.emailSentTo", { receiptNo, email: sentTo }));
     } catch (err) {
       setEmailMsg("");
-      setError((err && err.message) || t("adminPortal.emailSendFailed"));
+      setError({
+        email: true,
+        reason: err?.reason || err?.code,
+        message: err && err.message,
+      });
     } finally {
       setEmailBusy(false);
       setEmailTarget("");
@@ -358,27 +323,42 @@ export default function AdminDonationReceiptPage() {
     setEmailTarget("address");
     setEmailBusy(true);
     try {
-      const response = await postAdminReceiptEmail(
-        {
-          mode: "resend_email",
-          payment_id: previewRecord.paymentId,
-          receipt_no: result.receipt_no || previewRecord.receiptNo || "",
-          to_email: sendToCheck.value,
-          locale: previewRecord.locale === "hi" ? "hi" : "en",
-        },
-        { secret: adminSecret, username: adminUsername }
-      );
+      const response = await postAdminReceiptEmail({
+        mode: "resend_email",
+        payment_id: previewRecord.paymentId,
+        receipt_no: result.receipt_no || previewRecord.receiptNo || "",
+        to_email: sendToCheck.value,
+        locale: previewRecord.locale === "hi" ? "hi" : "en",
+      });
       const sentTo = response.email || sendToCheck.value;
       const receiptNo = response.receipt_no || result.receipt_no || previewRecord.receiptNo || "";
       setEmailMsg(t("adminPortal.emailSentTo", { receiptNo, email: sentTo }));
     } catch (err) {
       setEmailMsg("");
-      setError((err && err.message) || t("adminPortal.emailSendFailed"));
+      setError({
+        email: true,
+        reason: err?.reason || err?.code,
+        message: err && err.message,
+      });
     } finally {
       setEmailBusy(false);
       setEmailTarget("");
     }
   };
+
+  if (checkingSession) {
+    return (
+      <MKBox
+        minHeight="100vh"
+        display="flex"
+        alignItems="center"
+        justifyContent="center"
+        sx={{ bgcolor: "#eef1f6" }}
+      >
+        <CircularProgress color="success" size={36} />
+      </MKBox>
+    );
+  }
 
   if (!unlocked) {
     return (
@@ -663,7 +643,7 @@ export default function AdminDonationReceiptPage() {
 
                     {error ? (
                       <Alert severity="error" sx={{ textAlign: "left" }}>
-                        {error}
+                        {displayedAdminError(t, error)}
                       </Alert>
                     ) : null}
 
@@ -1052,8 +1032,6 @@ export default function AdminDonationReceiptPage() {
               setError("");
             }}
             onLogout={handleLogout}
-            adminSecret={adminSecret}
-            adminUsername={adminUsername}
           />
         </Container>
       </MKBox>
@@ -1070,8 +1048,6 @@ export default function AdminDonationReceiptPage() {
               setError("");
             }}
             onLogout={handleLogout}
-            adminSecret={adminSecret}
-            adminUsername={adminUsername}
           />
         </Container>
       </MKBox>
@@ -1355,7 +1331,7 @@ export default function AdminDonationReceiptPage() {
 
             {error ? (
               <Alert severity="error" sx={{ mt: 2 }}>
-                {error}
+                {displayedAdminError(t, error)}
               </Alert>
             ) : null}
 
@@ -1493,7 +1469,7 @@ export default function AdminDonationReceiptPage() {
               </Typography>
             ) : null}
 
-            {error ? <Alert severity="error">{error}</Alert> : null}
+            {error ? <Alert severity="error">{displayedAdminError(t, error)}</Alert> : null}
           </Stack>
         )}
       </Container>

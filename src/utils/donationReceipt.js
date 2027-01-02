@@ -786,14 +786,28 @@ function filenameFromDisposition(header, fallback) {
  * Download the same PDF that is attached to the receipt email.
  * @returns {Promise<'pdf' | false>}
  */
-export async function downloadReceiptPdf(record) {
-  if (!record || record.verified !== true) return false;
+export async function downloadReceiptPdf(record, options = {}) {
+  if (!record) return false;
+  if (!options.admin && !record.receiptAccessToken) return false;
+  if (options.admin && !record.paymentId && !record.receiptNo) return false;
+
+  const headers = { "Content-Type": "application/json", Accept: "application/pdf" };
+  if (options.admin) {
+    const { adminAuthHeaders } = await import("utils/adminReceiptAuth");
+    Object.assign(headers, adminAuthHeaders());
+  }
 
   try {
     const res = await fetch(getApiUrl("/api/donation-receipt-pdf"), {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/pdf" },
-      body: JSON.stringify({ record }),
+      headers,
+      credentials: "same-origin",
+      body: JSON.stringify({
+        payment_id: record.paymentId || "",
+        receipt_no: record.receiptNo || "",
+        locale: record.locale === "hi" ? "hi" : "en",
+        access_token: options.admin ? "" : record.receiptAccessToken || "",
+      }),
     });
     if (!res.ok) throw new Error(`Receipt PDF request failed (${res.status})`);
     const blob = await res.blob();

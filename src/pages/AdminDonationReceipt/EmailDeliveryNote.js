@@ -5,6 +5,8 @@ import { useTranslation } from "react-i18next";
 import Alert from "@mui/material/Alert";
 import Typography from "@mui/material/Typography";
 
+import { simpleReceiptEmailFailureReason } from "utils/receiptEmailMessage";
+
 function formatWhen(iso, locale) {
   if (!iso) return "";
   try {
@@ -45,7 +47,9 @@ function EmailDeliveryNote({ delivery, locale, compact }) {
       </Typography>
       {failed && delivery.errorMessage ? (
         <Typography sx={{ fontSize: compact ? "0.75rem" : "0.8125rem", mt: 0.25 }}>
-          {t("adminPortal.emailFailureReason", { reason: delivery.errorMessage })}
+          {t("adminPortal.emailFailureReason", {
+            reason: simpleReceiptEmailFailureReason(t, delivery.errorMessage),
+          })}
         </Typography>
       ) : null}
       {delivery.sentAt && failed ? (

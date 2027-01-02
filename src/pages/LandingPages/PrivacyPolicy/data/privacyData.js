@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 // Material Kit 2 React components
 import MKBox from "components/MKBox";
 import MKTypography from "components/MKTypography";
+import { sectionHeadingSx, subtitleSx } from "utils/fonts";
 
 export default function privacyData() {
   const { t } = useTranslation();
@@ -14,13 +15,7 @@ export default function privacyData() {
   return (
     <MKBox component="section" my={4}>
       <Container>
-        <MKTypography
-          variant="h4"
-          sx={{ fontWeight: "500" }}
-          pb={4}
-          fontSize={{ xs: "1.5rem", sm: "1.75rem", md: "1.875rem", lg: "1.875rem" }}
-          fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
-        >
+        <MKTypography variant="h4" sx={sectionHeadingSx("left")} pb={4}>
           {privacyPolicyPage.title}
         </MKTypography>
         <MKTypography
@@ -49,12 +44,12 @@ export default function privacyData() {
             mt={1}
             variant="body1"
             fontSize={{ xs: "1rem", md: "1.2rem" }}
-            fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
             className="privacy-section-heading"
             sx={{
+              ...subtitleSx,
+              color: "#1f2a44",
               letterSpacing: "0.05rem",
               paddingTop: { xs: "20px", sm: "20px", md: "20px", lg: "20px" },
-              fontWeight: "500",
             }}
           >
             {privacyPolicyPage.websitePrivacySection.title}
@@ -107,12 +102,12 @@ export default function privacyData() {
             mt={1}
             variant="body1"
             fontSize={{ xs: "1rem", md: "1.2rem" }}
-            fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
             className="privacy-section-heading"
             sx={{
+              ...subtitleSx,
+              color: "#1f2a44",
               letterSpacing: "0.05rem",
               paddingTop: { xs: "20px", sm: "20px", md: "20px", lg: "20px" },
-              fontWeight: "500",
             }}
           >
             {privacyPolicyPage.whatWeCollectSection.title}
@@ -151,12 +146,12 @@ export default function privacyData() {
             mt={1}
             variant="body1"
             fontSize={{ xs: "1rem", md: "1.2rem" }}
-            fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
             className="privacy-section-heading"
             sx={{
+              ...subtitleSx,
+              color: "#1f2a44",
               letterSpacing: "0.05rem",
               paddingTop: { xs: "20px", sm: "20px", md: "20px", lg: "20px" },
-              fontWeight: "500",
             }}
           >
             {privacyPolicyPage.whyWeCollectSection.title}
@@ -193,12 +188,12 @@ export default function privacyData() {
             mt={1}
             variant="body1"
             fontSize={{ xs: "1rem", md: "1.2rem" }}
-            fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
             className="privacy-section-heading"
             sx={{
+              ...subtitleSx,
+              color: "#1f2a44",
               letterSpacing: "0.05rem",
               paddingTop: { xs: "20px", sm: "20px", md: "20px", lg: "20px" },
-              fontWeight: "500",
             }}
           >
             {privacyPolicyPage.securitySection.title}
@@ -228,12 +223,12 @@ export default function privacyData() {
             mt={1}
             variant="body1"
             fontSize={{ xs: "1rem", md: "1.2rem" }}
-            fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
             className="privacy-section-heading"
             sx={{
+              ...subtitleSx,
+              color: "#1f2a44",
               letterSpacing: "0.05rem",
               paddingTop: { xs: "20px", sm: "20px", md: "20px", lg: "20px" },
-              fontWeight: "500",
             }}
           >
             {privacyPolicyPage.cookiesSection.title}
@@ -296,12 +291,12 @@ export default function privacyData() {
             mt={1}
             variant="body1"
             fontSize={{ xs: "1rem", md: "1.2rem" }}
-            fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
             className="privacy-section-heading"
             sx={{
+              ...subtitleSx,
+              color: "#1f2a44",
               letterSpacing: "0.05rem",
               paddingTop: { xs: "20px", sm: "20px", md: "20px", lg: "20px" },
-              fontWeight: "500",
             }}
           >
             {privacyPolicyPage.linkWebsiteSection.title}
@@ -331,12 +326,12 @@ export default function privacyData() {
             mt={1}
             variant="body1"
             fontSize={{ xs: "1rem", md: "1.2rem" }}
-            fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
             className="privacy-section-heading"
             sx={{
+              ...subtitleSx,
+              color: "#1f2a44",
               letterSpacing: "0.05rem",
               paddingTop: { xs: "20px", sm: "20px", md: "20px", lg: "20px" },
-              fontWeight: "500",
             }}
           >
             {privacyPolicyPage.controlPersonalInfoSection.title}

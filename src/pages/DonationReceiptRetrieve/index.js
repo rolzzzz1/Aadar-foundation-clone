@@ -233,8 +233,6 @@ const findReceiptBtnSx = {
   },
 };
 
-const emptyContactLookup = { method: "email", value: "" };
-
 const MAX_SCREENSHOT_BYTES = 3 * 1024 * 1024;
 const ALLOWED_SCREENSHOT_TYPES = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
 
@@ -271,7 +269,7 @@ function readFileAsDataUrl(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result || ""));
-    reader.onerror = () => reject(new Error("Could not read file"));
+    reader.onerror = () => reject(new Error("Could not read that photo. Please try another file."));
     reader.readAsDataURL(file);
   });
 }
@@ -292,19 +290,6 @@ function formatPaidAt(iso) {
   } catch {
     return "—";
   }
-}
-
-function buildContactPayload(method, value) {
-  const raw = String(value || "").trim();
-  if (method === "mobile") {
-    return { contact_type: "mobile", donor_contact: normalizeContact(raw) };
-  }
-  return { contact_type: "email", donor_email: raw.toLowerCase() };
-}
-
-function isContactValid(method, value) {
-  if (method === "mobile") return normalizeContact(value).length === 10;
-  return validateEmail(value).ok;
 }
 
 function BotanicalLeaf({ flip, sx }) {
@@ -594,7 +579,9 @@ export default function DonationReceiptRetrievePage() {
   const footerRoutes = getFooterRoutes(t);
   const donateBtn = t("navbar.donateBtn");
 
-  const [contactLookup, setContactLookup] = useState(emptyContactLookup);
+  const [lookupEmail, setLookupEmail] = useState("");
+  const [lookupMobile, setLookupMobile] = useState("");
+  const [lookupPan, setLookupPan] = useState("");
   const [donationsList, setDonationsList] = useState(null);
   const [verifiedContact, setVerifiedContact] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -747,7 +734,7 @@ export default function DonationReceiptRetrievePage() {
         screenshotBase64: dataUrl,
       }));
     } catch {
-      setBankError(copy.bankFailed || "Could not read screenshot file.");
+      setBankError(copy.bankFailed || "Could not read that photo. Please try another file.");
       event.target.value = "";
     }
   };
@@ -798,28 +785,35 @@ export default function DonationReceiptRetrievePage() {
     setBankBusy(true);
     try {
       const url = getApiUrl("/api/receipt-request");
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({
-          name: nameCheck.value,
-          father_or_husband_name: fatherCheck.value,
-          email: emailCheck.value,
-          mobile: mobileCheck.value,
-          pan: panCheck.value,
-          address: addressCheck.value,
-          city: cityCheck.value,
-          state,
-          pin: pinCheck.value,
-          amount_inr: amount,
-          paid_at: bankForm.paidAt,
-          transaction_ref: utr,
-          screenshot_base64: bankForm.screenshotBase64,
-          screenshot_type: bankForm.screenshotType,
-          screenshot_name: bankForm.screenshotName,
-        }),
-      });
+      let res;
+      try {
+        res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({
+            name: nameCheck.value,
+            father_or_husband_name: fatherCheck.value,
+            email: emailCheck.value,
+            mobile: mobileCheck.value,
+            pan: panCheck.value,
+            address: addressCheck.value,
+            city: cityCheck.value,
+            state,
+            pin: pinCheck.value,
+            amount_inr: amount,
+            paid_at: bankForm.paidAt,
+            transaction_ref: utr,
+            screenshot_base64: bankForm.screenshotBase64,
+            screenshot_type: bankForm.screenshotType,
+            screenshot_name: bankForm.screenshotName,
+          }),
+        });
+      } catch {
+        throw new Error(
+          "We could not send your request. Please check your connection and try again."
+        );
+      }
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(formatApiErrorMessage(data, res.status));
@@ -853,23 +847,52 @@ export default function DonationReceiptRetrievePage() {
 
   const handleFindDonations = async () => {
     resetResult();
-    if (!isContactValid(contactLookup.method, contactLookup.value)) {
-      setError(copy.contactInvalid || "Please enter a valid email or 10-digit mobile number.");
+    const email = String(lookupEmail || "")
+      .trim()
+      .toLowerCase();
+    const mobile = normalizeContact(lookupMobile);
+    const panCheck = validatePan(lookupPan);
+    const payload = {};
+    if (email) {
+      if (!validateEmail(email).ok) {
+        setError(copy.contactInvalid || "Please enter a valid email or 10-digit mobile number.");
+        return;
+      }
+      payload.donor_email = email;
+    }
+    if (mobile) {
+      if (mobile.length !== 10) {
+        setError(copy.contactInvalid || "Please enter a valid email or 10-digit mobile number.");
+        return;
+      }
+      payload.donor_contact = mobile;
+    }
+    if (lookupPan) {
+      if (!panCheck.ok || String(panCheck.value || "").length !== 10) {
+        setError(copy.validationPan || "Enter a valid PAN (e.g. ABCDE1234F).");
+        return;
+      }
+      payload.donor_pan = panCheck.value;
+    }
+    if (Object.keys(payload).length < 2) {
+      setError(
+        copy.twoFactorsRequired ||
+          "Enter any two of email, mobile number, and PAN to find your receipt."
+      );
       return;
     }
 
-    const contactPayload = buildContactPayload(contactLookup.method, contactLookup.value);
     setBusy(true);
     try {
       const result = await postJson("/api/donation-receipt-list", {
-        ...contactPayload,
+        ...payload,
         locale,
       });
       const rows = result?.donations;
       if (!Array.isArray(rows) || rows.length === 0) {
         throw new Error(copy.listEmpty || copy.notFound || "No donations found.");
       }
-      setVerifiedContact(contactPayload);
+      setVerifiedContact(payload);
       setDonationsList(rows);
     } catch (err) {
       setError((err && err.message) || copy.failed || t("donationResult.lookupFailed"));
@@ -878,15 +901,14 @@ export default function DonationReceiptRetrievePage() {
     }
   };
 
-  const handleSelectDonation = async (paymentId) => {
-    if (!verifiedContact || !paymentId) return;
+  const handleSelectDonation = async (accessToken) => {
+    if (!verifiedContact || !accessToken) return;
     setError("");
     setDownloadMsg("");
     setBusy(true);
     try {
       const result = await postJson("/api/donation-receipt", {
-        payment_id: paymentId,
-        ...verifiedContact,
+        access_token: accessToken,
         locale,
       });
       if (!result?.record) throw new Error(copy.notFound || t("donationResult.lookupNotFound"));
@@ -984,115 +1006,10 @@ export default function DonationReceiptRetrievePage() {
 
   const onlineLookupForm = (
     <Stack spacing={2.5} sx={{ width: "100%", maxWidth: 640, mx: "auto", alignItems: "center" }}>
-      <Box sx={{ width: "100%" }}>
-        <Typography
-          sx={{
-            fontWeight: 800,
-            fontSize: "0.72rem",
-            letterSpacing: "0.08em",
-            textTransform: "uppercase",
-            color: "rgba(31, 42, 68, 0.45)",
-            mb: 1,
-            textAlign: "center",
-          }}
-        >
-          {copy.findByLabel || "Find by"}
-        </Typography>
-        <Box
-          role="tablist"
-          aria-label={copy.contactEmail || "Contact method"}
-          sx={{
-            width: "100%",
-            display: "grid",
-            gridTemplateColumns: "1fr 1fr",
-            gap: 0.6,
-            p: 0.6,
-            borderRadius: "16px",
-            bgcolor: "rgba(30, 107, 53, 0.05)",
-            border: "1px solid rgba(30, 107, 53, 0.12)",
-            boxShadow: "inset 0 1px 0 rgba(255,255,255,0.7)",
-          }}
-        >
-          {[
-            {
-              value: "email",
-              label: copy.contactEmail || "Email",
-              icon: EmailOutlinedIcon,
-            },
-            {
-              value: "mobile",
-              label: copy.contactMobile || "Mobile",
-              icon: PhoneIphoneOutlinedIcon,
-            },
-          ].map((option) => {
-            const selected = contactLookup.method === option.value;
-            const Icon = option.icon;
-            return (
-              <Box
-                key={option.value}
-                component="button"
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                disabled={busy}
-                onClick={() => {
-                  setContactLookup({ method: option.value, value: "" });
-                  setError("");
-                  setDonationsList(null);
-                }}
-                sx={{
-                  position: "relative",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 0.85,
-                  py: 1.2,
-                  px: 1.25,
-                  m: 0,
-                  cursor: busy ? "not-allowed" : "pointer",
-                  borderRadius: "12px",
-                  border: "none",
-                  bgcolor: selected ? "#fff" : "transparent",
-                  color: selected ? brandGreenDark : "rgba(31, 42, 68, 0.5)",
-                  fontWeight: selected ? 800 : 600,
-                  fontSize: "0.9rem",
-                  fontFamily: "inherit",
-                  lineHeight: 1.2,
-                  boxShadow: selected
-                    ? `0 6px 16px rgba(30, 107, 53, 0.12), inset 0 -2px 0 ${brandYellow}`
-                    : "none",
-                  transition:
-                    "background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease",
-                  "&:hover": {
-                    color: selected ? brandGreenDark : ink,
-                    bgcolor: selected ? "#fff" : "rgba(255,255,255,0.55)",
-                  },
-                  "&:focus-visible": {
-                    outline: `3px solid ${yellowTintStrong}`,
-                    outlineOffset: 1,
-                  },
-                }}
-              >
-                <Box
-                  sx={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: "9px",
-                    display: "grid",
-                    placeItems: "center",
-                    bgcolor: selected ? "rgba(30, 107, 53, 0.1)" : "rgba(31, 42, 68, 0.06)",
-                    color: selected ? brandGreen : "inherit",
-                    flexShrink: 0,
-                  }}
-                >
-                  <Icon sx={{ fontSize: 16 }} />
-                </Box>
-                {option.label}
-              </Box>
-            );
-          })}
-        </Box>
-      </Box>
+      <Typography sx={{ fontSize: "0.875rem", color: "rgba(31,42,68,0.62)", textAlign: "center" }}>
+        {copy.twoFactorsHint ||
+          "Enter any two of the email, mobile number, and PAN used when you donated."}
+      </Typography>
 
       <Box
         component="form"
@@ -1103,32 +1020,54 @@ export default function DonationReceiptRetrievePage() {
         }}
       >
         <TextField
-          label={
-            contactLookup.method === "mobile"
-              ? copy.mobile || t("donationResult.mobile")
-              : copy.emailAddress || copy.email || t("donationResult.email")
-          }
-          value={contactLookup.value}
-          onChange={(e) => setContactLookup((prev) => ({ ...prev, value: e.target.value }))}
-          placeholder={
-            contactLookup.method === "mobile"
-              ? copy.mobilePlaceholder || "9826441863"
-              : copy.emailPlaceholder || "Enter your email address"
-          }
-          type={contactLookup.method === "mobile" ? "tel" : "email"}
+          label={copy.emailAddress || copy.email || t("donationResult.email")}
+          value={lookupEmail}
+          onChange={(e) => setLookupEmail(e.target.value)}
+          placeholder={copy.emailPlaceholder || "Enter your email address"}
+          type="email"
           fullWidth
-          sx={{ ...fieldSx, mb: 2.25 }}
+          sx={{ ...fieldSx, mb: 2 }}
           InputProps={{
             endAdornment: (
               <InputAdornment position="end">
-                {contactLookup.method === "mobile" ? (
-                  <PhoneIphoneOutlinedIcon sx={{ fontSize: 20, color: "rgba(31,42,68,0.35)" }} />
-                ) : (
-                  <EmailOutlinedIcon sx={{ fontSize: 20, color: "rgba(31,42,68,0.35)" }} />
-                )}
+                <EmailOutlinedIcon sx={{ fontSize: 20, color: "rgba(31,42,68,0.35)" }} />
               </InputAdornment>
             ),
           }}
+        />
+
+        <TextField
+          label={copy.mobile || t("donationResult.mobile")}
+          value={lookupMobile}
+          onChange={(e) => setLookupMobile(normalizeIndianMobileDigits(e.target.value))}
+          placeholder={copy.mobilePlaceholder || "9826441863"}
+          type="tel"
+          fullWidth
+          sx={{ ...fieldSx, mb: 2 }}
+          InputProps={{
+            endAdornment: (
+              <InputAdornment position="end">
+                <PhoneIphoneOutlinedIcon sx={{ fontSize: 20, color: "rgba(31,42,68,0.35)" }} />
+              </InputAdornment>
+            ),
+          }}
+        />
+
+        <TextField
+          label={copy.pan || "PAN number"}
+          value={lookupPan}
+          onChange={(e) =>
+            setLookupPan(
+              String(e.target.value || "")
+                .toUpperCase()
+                .replace(/[^A-Z0-9]/g, "")
+                .slice(0, 10)
+            )
+          }
+          placeholder="ABCDE1234F"
+          fullWidth
+          inputProps={{ maxLength: 10, autoCapitalize: "characters" }}
+          sx={{ ...fieldSx, mb: 2.25 }}
         />
 
         <MKButton
@@ -1167,9 +1106,9 @@ export default function DonationReceiptRetrievePage() {
             {copy.listTitle || "Your donations"}
           </Typography>
           <Stack spacing={1.25}>
-            {donationsList.map((item) => (
+            {donationsList.map((item, index) => (
               <Box
-                key={item.paymentId}
+                key={item.accessToken || `${item.paidAt}-${item.amountInr}-${index}`}
                 sx={{
                   p: 1.5,
                   borderRadius: "12px",
@@ -1190,25 +1129,13 @@ export default function DonationReceiptRetrievePage() {
                     {formatPaidAt(item.paidAt)}
                     {item.programLabel ? ` · ${item.programLabel}` : ""}
                   </Typography>
-                  {item.paymentId ? (
-                    <Typography
-                      sx={{
-                        fontSize: "0.75rem",
-                        color: "rgba(31,42,68,0.55)",
-                        mt: 0.25,
-                        wordBreak: "break-all",
-                      }}
-                    >
-                      {item.paymentId}
-                    </Typography>
-                  ) : null}
                 </Box>
                 <MKButton
                   variant="outlined"
                   size="small"
                   disabled={busy}
                   startIcon={<ReceiptLongOutlinedIcon />}
-                  onClick={() => handleSelectDonation(item.paymentId)}
+                  onClick={() => handleSelectDonation(item.accessToken)}
                   sx={{
                     flexShrink: 0,
                     fontWeight: 700,

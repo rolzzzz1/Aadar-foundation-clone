@@ -225,16 +225,7 @@ const InstagramPosts = ({ postsPerSlide: propPostsPerSlide, className = "" }) =>
         const data = await response.json();
 
         if (data.error) {
-          const errorMsg =
-            typeof data.error === "string"
-              ? data.error
-              : data.error.message || t("homePage.postsSection.failedToFetchPosts");
-          const errorDetails = data.code
-            ? ` (Error Code: ${data.code})`
-            : data.details?.code
-            ? ` (Error Code: ${data.details.code})`
-            : "";
-          setError(`${errorMsg}${errorDetails}`);
+          setError(t("homePage.postsSection.failedToFetchPosts"));
           console.error("Instagram API Error:", data.error);
           setPosts([]);
         } else if (data.data) {
@@ -245,7 +236,7 @@ const InstagramPosts = ({ postsPerSlide: propPostsPerSlide, className = "" }) =>
         }
       } catch (err) {
         if (cancelled) return;
-        setError(err.message || t("homePage.postsSection.failedToFetchPosts"));
+        setError(t("homePage.postsSection.failedToFetchPosts"));
         setPosts([]);
       } finally {
         if (!cancelled) setLoading(false);

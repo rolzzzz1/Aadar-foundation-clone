@@ -16,6 +16,7 @@ import { ABOUT_PATH } from "utils/paths";
 // Images
 import CriticalImage from "components/CriticalImage";
 import { WORK_STEP_IMAGES } from "utils/workAssets";
+import { BODY_FONT_FAMILY, sectionHeadingSx } from "utils/fonts";
 
 function Work() {
   const { t } = useTranslation();
@@ -74,21 +75,17 @@ function Work() {
       <Container>
         <Grid container>
           <Grid item xs={12} md={12} sx={{ textAlign: "center", mb: { xs: 0.5, sm: 2 } }}>
-            <MKTypography
-              variant="h3"
-              fontSize={{ xs: "1.4rem", sm: "1.5rem", md: "1.7rem", lg: "1.8rem" }}
-              fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
-              sx={{ fontWeight: "500", mb: 0.5 }}
-            >
+            <MKTypography variant="h3" sx={{ ...sectionHeadingSx(), mb: 0.5 }}>
               {t("homePage.workSectionNew.title")}
             </MKTypography>
             <MKTypography
               variant="h5"
-              fontSize={{ xs: "0.9rem", sm: "1rem", md: "1.1rem" }}
-              fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
+              fontSize={{ xs: "0.95rem", sm: "1.05rem", md: "1.15rem" }}
+              fontFamily={BODY_FONT_FAMILY}
               color="text"
               sx={{
                 fontWeight: "400",
+                letterSpacing: "normal",
                 fontStyle: "italic",
                 mt: { xs: 1, sm: 1.5 },
                 mb: { xs: 1, sm: 1.5 },

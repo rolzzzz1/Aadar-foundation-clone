@@ -22,7 +22,8 @@ import LanguageSelector from "components/language-selector";
 import MKButton from "components/MKButton";
 import aadarLogo from "assets/images/logos/logo-aadar.jpg";
 import EmailDeliveryNote from "pages/AdminDonationReceipt/EmailDeliveryNote";
-import { formatApiErrorMessage, getApiUrl } from "utils/api";
+import { displayedAdminError } from "utils/receiptEmailMessage";
+import { postAdminJson } from "utils/adminReceiptAuth";
 import {
   validateAddressLine,
   validateContactIN,
@@ -70,25 +71,8 @@ function validateLoadedForm(form, t) {
   return "";
 }
 
-async function postAdmin(path, body, { secret, username }) {
-  const res = await fetch(getApiUrl(path), {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-      "X-Admin-Receipt-Secret": secret,
-      "X-Admin-Receipt-Username": username || "",
-    },
-    credentials: "same-origin",
-    body: JSON.stringify({ ...body, secret, username }),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const err = new Error(formatApiErrorMessage(data, res.status));
-    err.code = data.code || "";
-    throw err;
-  }
-  return data;
+async function postAdmin(path, body) {
+  return postAdminJson(path, body);
 }
 
 function formFromRecord(record, paymentMethod) {
@@ -122,7 +106,7 @@ function formFromRecord(record, paymentMethod) {
   };
 }
 
-export default function AdminReceiptUpdate({ onBack, onLogout, adminSecret, adminUsername }) {
+export default function AdminReceiptUpdate({ onBack, onLogout }) {
   const { t, i18n } = useTranslation();
   const receiptLocale = i18n.language === "hi" ? "hi" : "en";
   const [lookup, setLookup] = useState(emptyLookup);
@@ -190,8 +174,7 @@ export default function AdminReceiptUpdate({ onBack, onLogout, adminSecret, admi
               mode: "transaction_ref",
               payment_method: lookup.paymentMethod,
               transaction_ref: ref,
-            },
-        { secret: adminSecret, username: adminUsername }
+            }
       );
       const paymentId = String(response.record?.paymentId || "");
       if (isRazorpay && (paymentId.startsWith("upi_") || paymentId.startsWith("bank_"))) {
@@ -252,8 +235,7 @@ export default function AdminReceiptUpdate({ onBack, onLogout, adminSecret, admi
               amount_inr: Math.round(Number(form.amountInr)),
               paid_at: form.paidAt,
               ...donorFields,
-            },
-        { secret: adminSecret, username: adminUsername }
+            }
       );
       setResult(response);
       setEmailMsg("");
@@ -272,28 +254,24 @@ export default function AdminReceiptUpdate({ onBack, onLogout, adminSecret, admi
     setEmailTarget(target);
     setEmailBusy(true);
     try {
-      const response = await postAdmin(
-        "/api/admin-donation-receipt-lookup",
-        {
-          mode: "resend_email",
-          payment_id: previewRecord.paymentId,
-          receipt_no: result.receipt_no || previewRecord.receiptNo || "",
-          to_email: toEmail || "",
-          locale: previewRecord.locale === "hi" ? "hi" : "en",
-        },
-        { secret: adminSecret, username: adminUsername }
-      );
+      const response = await postAdmin("/api/admin-donation-receipt-lookup", {
+        mode: "resend_email",
+        payment_id: previewRecord.paymentId,
+        receipt_no: result.receipt_no || previewRecord.receiptNo || "",
+        to_email: toEmail || "",
+        locale: previewRecord.locale === "hi" ? "hi" : "en",
+      });
       const sentTo = response.email || toEmail || donorEmail;
       const receiptNo = response.receipt_no || result.receipt_no || previewRecord.receiptNo || "";
       setEmailMsg(t("adminPortal.emailSentTo", { receiptNo, email: sentTo }));
       if (response?.email_delivery) setEmailDelivery(response.email_delivery);
     } catch (err) {
       setEmailMsg("");
-      setError(
-        err?.code === "duplicate_request"
-          ? t("adminPortal.emailAlreadySending")
-          : (err && err.message) || t("adminPortal.emailSendFailed")
-      );
+      setError({
+        email: true,
+        reason: err?.reason || err?.code,
+        message: err && err.message,
+      });
     } finally {
       setEmailBusy(false);
       setEmailTarget("");
@@ -414,7 +392,7 @@ export default function AdminReceiptUpdate({ onBack, onLogout, adminSecret, admi
           />
           {error ? (
             <Alert severity="error" sx={{ mt: 2 }}>
-              {error}
+              {displayedAdminError(t, error)}
             </Alert>
           ) : null}
           <MKButton
@@ -669,7 +647,7 @@ export default function AdminReceiptUpdate({ onBack, onLogout, adminSecret, admi
 
           {error ? (
             <Alert severity="error" sx={{ mt: 2 }}>
-              {error}
+              {displayedAdminError(t, error)}
             </Alert>
           ) : null}
 
@@ -805,7 +783,7 @@ export default function AdminReceiptUpdate({ onBack, onLogout, adminSecret, admi
               {emailMsg}
             </Typography>
           ) : null}
-          {error ? <Alert severity="error">{error}</Alert> : null}
+          {error ? <Alert severity="error">{displayedAdminError(t, error)}</Alert> : null}
         </Stack>
       ) : null}
     </Box>
@@ -815,10 +793,4 @@ export default function AdminReceiptUpdate({ onBack, onLogout, adminSecret, admi
 AdminReceiptUpdate.propTypes = {
   onBack: PropTypes.func.isRequired,
   onLogout: PropTypes.func.isRequired,
-  adminSecret: PropTypes.string.isRequired,
-  adminUsername: PropTypes.string,
-};
-
-AdminReceiptUpdate.defaultProps = {
-  adminUsername: "",
 };

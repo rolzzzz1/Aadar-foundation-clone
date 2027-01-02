@@ -44,6 +44,7 @@ import FoodImg2 from "assets/images/ourWorkImages/food2.jpg";
 import CareImg2 from "assets/images/ourWorkImages/aboutPageImg.png";
 import RehabilitationImg1 from "assets/images/ourWorkImages/rehabilitation.jpg";
 import RehabilitationImg2 from "assets/images/ourWorkImages/rehabilitationImg1.jpg";
+import { sectionHeadingSx, subtitleSx } from "utils/fonts";
 
 function About(props) {
   const [workSectionOn, setWorkSectionOn] = React.useState(false);
@@ -123,9 +124,7 @@ function About(props) {
             <Grid py={4} md={12} pb={1} sx={{ marginTop: { sm: -10, md: -14, lg: 0 } }}>
               <MKTypography
                 variant="h3"
-                fontSize={{ xs: "1.5rem", sm: "1.875rem" }}
-                fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
-                sx={{ fontWeight: 500 }}
+                sx={{ ...sectionHeadingSx("left"), mb: { xs: 2, md: 2.5 } }}
                 ref={workSection}
               >
                 {aboutUsPage.ourWorkSection.title}
@@ -134,9 +133,8 @@ function About(props) {
               <MKTypography
                 variant="h3"
                 fontSize="22px"
-                fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
                 pt={4}
-                sx={{ fontWeight: 400 }}
+                sx={{ ...subtitleSx, color: "#5F6475" }}
               >
                 {aboutUsPage.ourWorkSection.whatWeDoSection.title}
               </MKTypography>
@@ -152,9 +150,8 @@ function About(props) {
               <MKTypography
                 variant="h3"
                 fontSize="22px"
-                fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
                 pt={4}
-                sx={{ fontWeight: 400 }}
+                sx={{ ...subtitleSx, color: "#5F6475" }}
               >
                 {aboutUsPage.ourWorkSection.keyAspectsSection.title}
               </MKTypography>
@@ -168,8 +165,7 @@ function About(props) {
                       variant="h3"
                       py={1}
                       fontSize={{ xs: "1.1rem", sm: "1.3rem" }}
-                      fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
-                      sx={{ fontWeight: "500" }}
+                      sx={{ ...subtitleSx, color: "#1f2a44" }}
                     >
                       {aboutUsPage.ourWorkSection.keyAspectsSection.work1.title}
                     </MKTypography>
@@ -244,8 +240,7 @@ function About(props) {
                       variant="h3"
                       py={1}
                       fontSize={{ xs: "1.1rem", sm: "1.3rem" }}
-                      fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
-                      sx={{ fontWeight: "500" }}
+                      sx={{ ...subtitleSx, color: "#1f2a44" }}
                     >
                       {aboutUsPage.ourWorkSection.keyAspectsSection.work2.title}
                     </MKTypography>
@@ -301,8 +296,7 @@ function About(props) {
                       variant="h3"
                       py={1}
                       fontSize={{ xs: "1.1rem", sm: "1.3rem" }}
-                      fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
-                      sx={{ fontWeight: "500" }}
+                      sx={{ ...subtitleSx, color: "#1f2a44" }}
                     >
                       {aboutUsPage.ourWorkSection.keyAspectsSection.work3.title}
                     </MKTypography>
@@ -358,8 +352,7 @@ function About(props) {
                       variant="h3"
                       py={1}
                       fontSize={{ xs: "1.1rem", sm: "1.3rem" }}
-                      fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
-                      sx={{ fontWeight: "500" }}
+                      sx={{ ...subtitleSx, color: "#1f2a44" }}
                     >
                       {aboutUsPage.ourWorkSection.keyAspectsSection.work4.title}
                     </MKTypography>
@@ -415,8 +408,7 @@ function About(props) {
                       variant="h3"
                       py={1}
                       fontSize={{ xs: "1.1rem", sm: "1.3rem" }}
-                      fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
-                      sx={{ fontWeight: "500" }}
+                      sx={{ ...subtitleSx, color: "#1f2a44" }}
                     >
                       {aboutUsPage.ourWorkSection.keyAspectsSection.work5.title}
                     </MKTypography>
@@ -460,8 +452,7 @@ function About(props) {
                       variant="h3"
                       py={1}
                       fontSize={{ xs: "1.1rem", sm: "1.3rem" }}
-                      fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
-                      sx={{ fontWeight: "500" }}
+                      sx={{ ...subtitleSx, color: "#1f2a44" }}
                     >
                       {aboutUsPage.ourWorkSection.keyAspectsSection.work6.title}
                     </MKTypography>
@@ -531,8 +522,7 @@ function About(props) {
               <MKTypography
                 mx="auto"
                 paddingTop="60px"
-                fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
-                sx={{ letterSpacing: "0.05rem", fontWeight: 500 }}
+                sx={{ ...subtitleSx, color: "#5F6475", letterSpacing: "0.05rem" }}
                 width="80%"
                 textAlign="center"
                 fontSize={{ xs: "0.9rem", md: "1.1rem" }}
@@ -592,16 +582,13 @@ function About(props) {
             <Grid py={4} md={12} pb={1} mt={{ xs: -6, sm: -8, md: -10, lg: -14 }}>
               <MKTypography
                 variant="h3"
-                py={3}
-                fontSize={{ xs: "1.2rem", sm: "1.875rem" }}
-                fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
-                sx={{ fontWeight: 500 }}
+                pt={3}
+                sx={{ ...sectionHeadingSx("left"), mb: { xs: 2, md: 2.5 } }}
               >
                 {aboutUsPage.howWeWorkSection.title}
               </MKTypography>
               <MKTypography
                 fontSize={{ xs: "0.8rem", md: "1rem" }}
-                paddingTop="10px"
                 sx={{ letterSpacing: "0.05rem" }}
               >
                 {aboutUsPage.howWeWorkSection.description}
@@ -611,8 +598,7 @@ function About(props) {
                 variant="h3"
                 fontSize={{ xs: "1.1rem", sm: "1.3rem" }}
                 paddingTop="20px"
-                fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
-                sx={{ fontWeight: 500 }}
+                sx={{ ...subtitleSx, color: "#1f2a44" }}
               >
                 {aboutUsPage.howWeWorkSection.work1.title}
               </MKTypography>
@@ -627,8 +613,7 @@ function About(props) {
                 variant="h3"
                 fontSize={{ xs: "1.1rem", sm: "1.3rem" }}
                 paddingTop="20px"
-                fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
-                sx={{ fontWeight: 500 }}
+                sx={{ ...subtitleSx, color: "#1f2a44" }}
               >
                 {aboutUsPage.howWeWorkSection.work2.title}
               </MKTypography>
@@ -644,8 +629,7 @@ function About(props) {
                 variant="h3"
                 fontSize={{ xs: "1.1rem", sm: "1.3rem" }}
                 paddingTop="20px"
-                fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
-                sx={{ fontWeight: 500 }}
+                sx={{ ...subtitleSx, color: "#1f2a44" }}
               >
                 {aboutUsPage.howWeWorkSection.work3.title}
               </MKTypography>

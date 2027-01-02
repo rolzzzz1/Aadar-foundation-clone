@@ -20,6 +20,7 @@ import team3 from "assets/images/teamImages/pawan.jpg";
 import team4 from "assets/images/teamImages/vibha.jpg";
 import team5 from "assets/images/teamImages/Pramod.jpg";
 import team6 from "assets/images/teamImages/Sadia.jpg";
+import { sectionHeadingSx, subtitleSx } from "utils/fonts";
 
 function Team() {
   const { t } = useTranslation();
@@ -53,9 +54,9 @@ function Team() {
             <MKBox mb={1} textAlign="center">
               <MKTypography
                 sx={{
+                  ...subtitleSx,
+                  color: "#5F6475",
                   fontSize: { xs: "1rem", sm: "1rem", md: "1.2rem", lg: "1.2rem" },
-                  fontFamily:
-                    '"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif',
                 }}
               >
                 {aboutUsPage.teamSection.subTitle1} <br />
@@ -65,13 +66,23 @@ function Team() {
                 pt={1}
                 mb={2}
                 className="team-section-title"
-                sx={{
-                  fontSize: { xs: "1rem", sm: "1.2rem", md: "1.4rem", lg: "1.4rem" },
-                  fontFamily:
-                    '"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif',
-                }}
+                sx={{ ...sectionHeadingSx(), pb: "14px" }}
               >
                 {aboutUsPage.teamSection.title}
+                <MKTypography
+                  component="span"
+                  display="block"
+                  className="team-section-ashram"
+                  sx={{
+                    ...subtitleSx,
+                    mt: 0.4,
+                    color: "#344767",
+                    fontSize: { xs: "0.95rem", sm: "1.1rem", md: "1.25rem", lg: "1.35rem" },
+                    lineHeight: 1.3,
+                  }}
+                >
+                  {aboutUsPage.teamSection.titleSub}
+                </MKTypography>
               </MKTypography>
               <MKTypography
                 pt={2}

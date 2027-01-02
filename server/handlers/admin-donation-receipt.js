@@ -15,6 +15,8 @@ const {
   updateDonorDetails,
 } = require("../_lib/donationRecord");
 const { donationRowToReceiptRecord } = require("../_lib/receiptRecord");
+const { withReceiptAccessToken } = require("../_lib/receiptAccess");
+const { requireAdminSession } = require("../_lib/adminSession");
 const { applyRateLimit, LIMITS } = require("../_lib/rateLimit");
 const {
   buildManualDonationRecord,
@@ -26,48 +28,6 @@ const {
 } = require("../_lib/manualReceipt");
 
 const MAX_BODY_BYTES = 8 * 1024;
-
-function adminSecretFromRequest(req, body) {
-  return String(
-    (body && body.secret) ||
-      (req.headers &&
-        (req.headers["x-admin-receipt-secret"] || req.headers["X-Admin-Receipt-Secret"])) ||
-      ""
-  ).trim();
-}
-
-function adminUsernameFromRequest(req, body) {
-  return String(
-    (body && (body.username || body.admin_username)) ||
-      (req.headers &&
-        (req.headers["x-admin-receipt-username"] || req.headers["X-Admin-Receipt-Username"])) ||
-      ""
-  ).trim();
-}
-
-function verifyAdminSecret(req, body) {
-  const configured = String(process.env.ADMIN_RECEIPT_SECRET || "").trim();
-  const configuredUsername = String(process.env.ADMIN_RECEIPT_USERNAME || "").trim();
-  if (!configured) {
-    if (isProduction()) {
-      return { ok: false, status: 503, error: "Creating receipts is not available right now." };
-    }
-    return { ok: true };
-  }
-
-  if (configuredUsername) {
-    const providedUser = adminUsernameFromRequest(req, body);
-    if (providedUser !== configuredUsername) {
-      return { ok: false, status: 403, error: "Invalid admin credentials." };
-    }
-  }
-
-  const provided = adminSecretFromRequest(req, body);
-  if (provided !== configured) {
-    return { ok: false, status: 403, error: "Invalid admin credentials." };
-  }
-  return { ok: true };
-}
 
 function qrDonorPatch(existing, donorUpdate) {
   const utr = String(existing.utr || "").trim() || extractUtrFromPurpose(existing.purpose);
@@ -106,7 +66,10 @@ async function saveQrDonorDetails(res, body, existing) {
     payment_id: updated.payment_id,
     receipt_no: updated.receipt_no,
     donor_email: updated.donor_email,
-    record: donationRowToReceiptRecord(updated, { locale: body.locale === "hi" ? "hi" : "en" }),
+    record: withReceiptAccessToken(
+      donationRowToReceiptRecord(updated, { locale: body.locale === "hi" ? "hi" : "en" }),
+      updated
+    ),
   });
 }
 
@@ -115,11 +78,19 @@ module.exports = async function handler(req, res) {
 
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
-    return res.status(405).json({ error: "Method not allowed" });
+    return res
+      .status(405)
+      .json({
+        error: "This request could not be completed. Please refresh the page and try again.",
+      });
   }
 
   if (!originIsAllowed(req)) {
-    return res.status(403).json({ error: "Forbidden" });
+    return res
+      .status(403)
+      .json({
+        error: "This request could not be completed. Please refresh the page and try again.",
+      });
   }
 
   if (!applyRateLimit(req, res, LIMITS.adminReceipt)) return;
@@ -128,15 +99,17 @@ module.exports = async function handler(req, res) {
     (req.headers && (req.headers["content-length"] || req.headers["Content-Length"])) || 0
   );
   if (contentLength > MAX_BODY_BYTES) {
-    return res.status(413).json({ error: "Payload too large" });
+    return res.status(413).json({ error: "This request is too large. Please try again." });
   }
 
   const body = getJsonBody(req);
   if (body == null || typeof body !== "object") {
-    return res.status(400).json({ error: "Invalid request body." });
+    return res
+      .status(400)
+      .json({ error: "We could not read your details. Please refresh the page and try again." });
   }
 
-  const auth = verifyAdminSecret(req, body);
+  const auth = await requireAdminSession(req);
   if (!auth.ok) {
     return res.status(auth.status).json({ error: auth.error });
   }
@@ -193,9 +166,12 @@ module.exports = async function handler(req, res) {
       payment_id: updatedDonor.payment_id,
       receipt_no: updatedDonor.receipt_no,
       donor_email: updatedDonor.donor_email,
-      record: donationRowToReceiptRecord(updatedDonor, {
-        locale: body.locale === "hi" ? "hi" : "en",
-      }),
+      record: withReceiptAccessToken(
+        donationRowToReceiptRecord(updatedDonor, {
+          locale: body.locale === "hi" ? "hi" : "en",
+        }),
+        updatedDonor
+      ),
     });
   }
 
@@ -267,7 +243,10 @@ module.exports = async function handler(req, res) {
       payment_id: updated.payment_id,
       receipt_no: updated.receipt_no,
       donor_email: updated.donor_email,
-      record: donationRowToReceiptRecord(updated, { locale: body.locale === "hi" ? "hi" : "en" }),
+      record: withReceiptAccessToken(
+        donationRowToReceiptRecord(updated, { locale: body.locale === "hi" ? "hi" : "en" }),
+        updated
+      ),
     });
   }
 
@@ -310,6 +289,6 @@ module.exports = async function handler(req, res) {
     payment_id: row.payment_id,
     receipt_no: row.receipt_no,
     donor_email: row.donor_email,
-    record: donationRowToReceiptRecord(row, { locale }),
+    record: withReceiptAccessToken(donationRowToReceiptRecord(row, { locale }), row),
   });
 };

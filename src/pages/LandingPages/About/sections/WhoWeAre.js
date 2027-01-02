@@ -16,6 +16,7 @@ import swargSadan from "assets/images/aboutPageImages/swargSadan.webp";
 import beforeAfter1 from "assets/images/aboutPageImages/before-after1.png";
 import group1 from "assets/images/aboutPageImages/group1.jpg";
 import resque1 from "assets/images/aboutPageImages/resque1.jpg";
+import { sectionHeadingSx, subtitleSx } from "utils/fonts";
 
 function WhoWeAre() {
   const { t } = useTranslation();
@@ -25,10 +26,8 @@ function WhoWeAre() {
     <MKBox display="flex" flexDirection="column" justifyContent="center" alignItems="start">
       <MKTypography
         variant="h3"
-        py={5}
-        fontSize={{ xs: "1.2rem", sm: "1.875rem" }}
-        fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
-        sx={{ letterSpacing: "0.05rem", fontWeight: 500 }}
+        pt={5}
+        sx={{ ...sectionHeadingSx("left"), mb: { xs: 2.5, md: 3.5 } }}
       >
         {aboutUsPage.whoWeAreSection.title}
       </MKTypography>
@@ -118,8 +117,7 @@ function WhoWeAre() {
           <MKTypography
             variant="body1"
             fontSize={{ xs: "1rem", md: "1.2rem" }}
-            fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
-            sx={{ letterSpacing: "0.05rem", fontWeight: 500 }}
+            sx={{ ...subtitleSx, color: "#5F6475", letterSpacing: "0.05rem" }}
             textAlign="center"
             mx={"auto"}
             width="80%"

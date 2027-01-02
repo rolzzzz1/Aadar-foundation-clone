@@ -5,7 +5,7 @@ import Box from "@mui/material/Box";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import MKBox from "components/MKBox";
-import aishxDevLogo from "assets/images/logos/aishx-dev-logo.png";
+import aishxDevLogo from "assets/images/logos/aishx-dev-logo.webp";
 
 const BRAND_NAVY = "#1a2744";
 const BRAND_CYAN = "#00bcd4";
@@ -116,7 +116,15 @@ export default function AishxDevCreditButton({ sx }) {
         >
           <MKBox sx={innerSx}>
             <MKBox sx={iconWrapSx}>
-              <MKBox component="img" src={aishxDevLogo} alt="" draggable={false} sx={iconImgSx} />
+              <MKBox
+                component="img"
+                src={aishxDevLogo}
+                alt=""
+                draggable={false}
+                loading="lazy"
+                decoding="async"
+                sx={iconImgSx}
+              />
             </MKBox>
 
             <Typography component="span" sx={brandTextSx} aria-hidden>

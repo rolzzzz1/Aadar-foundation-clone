@@ -7,6 +7,7 @@ import MKButton from "components/MKButton";
 import sponsorLeafGold from "assets/images/sponsor-leaf-gold.png";
 import sponsorPrabhujiMonth from "assets/images/sponsor-prabhuji-month.png";
 import sponsorPrabhujiYear from "assets/images/sponsor-prabhuji-year.png";
+import { sectionHeadingSx } from "utils/fonts";
 
 const BRAND_GREEN = "#527d3e";
 
@@ -490,13 +491,10 @@ export default function SponsorPrabhujiCtaCards({ sponsor }) {
       <MKBox sx={{ position: "relative", zIndex: 1, width: "100%" }}>
         <MKTypography
           sx={{
-            fontFamily:
-              '"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif',
+            ...sectionHeadingSx(),
             fontSize: { xs: "1.22rem", sm: "1.45rem", md: "1.72rem" },
-            fontWeight: 500,
             color: "#1f2a44",
             textAlign: "center",
-            lineHeight: 1.2,
             mb: { xs: 1, sm: 1.2 },
             px: { xs: 0.5, sm: 1 },
           }}

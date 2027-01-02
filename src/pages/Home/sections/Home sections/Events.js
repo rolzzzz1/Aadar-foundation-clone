@@ -11,6 +11,7 @@ import MKTypography from "components/MKTypography";
 
 import InstagramPosts from "components/PostsSection/InstagramPosts";
 import LazyVisible from "components/LazyMedia/LazyVisible";
+import { sectionHeadingSx } from "utils/fonts";
 
 function Work() {
   const { t } = useTranslation();
@@ -40,12 +41,7 @@ function Work() {
               pt: { xs: 1, sm: 3 },
             }}
           >
-            <MKTypography
-              variant="h3"
-              sx={{ fontWeight: "500" }}
-              fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
-              fontSize={{ xs: "1.5rem", sm: "1.5rem", md: "1.75rem", lg: "1.875rem" }}
-            >
+            <MKTypography variant="h3" sx={sectionHeadingSx()}>
               {postsSection.title}
             </MKTypography>
           </Grid>

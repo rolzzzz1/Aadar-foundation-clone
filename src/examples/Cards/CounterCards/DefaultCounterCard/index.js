@@ -23,6 +23,7 @@ import { isMobilePerfViewport } from "utils/mobilePerformance";
 // Material Kit 2 React components
 import MKBox from "components/MKBox";
 import MKTypography from "components/MKTypography";
+import { subtitleSx } from "utils/fonts";
 
 function DefaultCounterCard({ color, count, title, description, ...rest }) {
   return (
@@ -49,8 +50,7 @@ function DefaultCounterCard({ color, count, title, description, ...rest }) {
           fontSize={{ xs: "1.1rem", sm: "1.25rem" }}
           mt={2}
           mb={1}
-          fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
-          sx={{ fontWeight: "500" }}
+          sx={subtitleSx}
         >
           {title}
         </MKTypography>

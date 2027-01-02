@@ -68,6 +68,9 @@ import VolumeUpIcon from "@mui/icons-material/VolumeUp";
 import PropTypes from "prop-types";
 
 const heroMainImage = publicAsset("/assets/images/mainThemeImages/aadar-main-black2.webp");
+const heroMainImageMobile = publicAsset(
+  "/assets/images/mainThemeImages/aadar-main-black2-mobile.webp"
+);
 
 /** image-set() must not be wrapped in url() — only plain paths use url(). */
 function heroBackgroundImage(src) {
@@ -94,6 +97,7 @@ import { getHomePageCopy } from "utils/getHomePageCopy";
 
 // Network-aware loading: skip heavy embeds on save-data / 2g / 3g
 import { useNetworkSnapshot } from "utils/networkAware";
+import { SUBTITLE_FONT_FAMILY, TITLE_FONT_FAMILY } from "utils/fonts";
 
 // Video for slide 2 (Kumbh story - Dadi Mayki), slide 3 (Nirbhay story), and slide 4
 // All slides use Vimeo for fast loading
@@ -188,7 +192,20 @@ HeroVimeoPortal.propTypes = {
 
 function MobileSlidePhoto({ webpSrc, pngSrc, alt, eager }) {
   return (
-    <picture
+    <img
+      src={webpSrc}
+      alt={alt}
+      width={310}
+      height={200}
+      loading={eager ? "eager" : "lazy"}
+      decoding="async"
+      // eslint-disable-next-line react/no-unknown-property
+      fetchPriority={eager ? "high" : "low"}
+      onError={(event) => {
+        if (event.currentTarget.src.indexOf(pngSrc) === -1) {
+          event.currentTarget.src = pngSrc;
+        }
+      }}
       style={{
         display: "block",
         width: "calc(100% - 10px)",
@@ -196,28 +213,11 @@ function MobileSlidePhoto({ webpSrc, pngSrc, alt, eager }) {
         margin: "5px",
         position: "relative",
         zIndex: 10,
+        objectFit: "cover",
+        objectPosition: "center 40%",
+        borderRadius: "12px",
       }}
-    >
-      <source srcSet={webpSrc} type="image/webp" />
-      <img
-        src={pngSrc}
-        alt={alt}
-        width={310}
-        height={200}
-        loading={eager ? "eager" : "lazy"}
-        decoding="async"
-        // eslint-disable-next-line react/no-unknown-property
-        fetchPriority={eager ? "high" : "low"}
-        style={{
-          width: "100%",
-          height: "100%",
-          objectFit: "cover",
-          objectPosition: "center 40%",
-          borderRadius: "12px",
-          display: "block",
-        }}
-      />
-    </picture>
+    />
   );
 }
 
@@ -246,6 +246,133 @@ SectionSkeleton.propTypes = {
   minHeight: PropTypes.oneOfType([PropTypes.string, PropTypes.number, PropTypes.object]).isRequired,
 };
 
+function HeroSlide1Welcome() {
+  const { t } = useTranslation();
+  const lead = t("homePage.heroSection.newYearLead");
+  const withText = t("homePage.heroSection.newYearWith");
+  const hope = t("homePage.heroSection.newYearHope");
+  const titleTail = lead ? "" : withText;
+  const subtitle = lead ? `${withText} ${hope}`.trim() : hope;
+
+  return (
+    <MKBox
+      role="note"
+      aria-label={`${lead} 2027 ${withText} ${hope}`.replace(/\s+/g, " ").trim()}
+      sx={{
+        position: "absolute",
+        left: { xs: "90px", sm: "132px", md: "176px", lg: "214px" },
+        bottom: { xs: "72px", sm: "76px", md: "70px" },
+        zIndex: 4,
+        display: "flex",
+        alignItems: "center",
+        gap: { xs: 0.8, sm: 1.1 },
+        width: "fit-content",
+        maxWidth: { xs: "calc(100% - 106px)", sm: "calc(100% - 156px)", md: "calc(100% - 208px)" },
+        px: { xs: 1.35, sm: 1.6, md: 1.8 },
+        pt: { xs: 1, sm: 1.15 },
+        pb: { xs: 1.35, sm: 1.5 },
+        pointerEvents: "none",
+      }}
+    >
+      <MKBox
+        aria-hidden
+        component="svg"
+        viewBox="0 0 420 100"
+        preserveAspectRatio="none"
+        sx={{
+          position: "absolute",
+          top: { xs: "-12px", sm: "-14px", md: "-16px" },
+          left: { xs: "-18px", sm: "-20px", md: "-22px" },
+          width: { xs: "calc(100% + 36px)", sm: "calc(100% + 40px)", md: "calc(100% + 44px)" },
+          height: { xs: "calc(100% + 26px)", sm: "calc(100% + 28px)", md: "calc(100% + 32px)" },
+          overflow: "visible",
+          zIndex: 0,
+        }}
+      >
+        <defs>
+          <filter
+            id="heroSlide1WelcomeFade"
+            x="-18%"
+            y="-22%"
+            width="136%"
+            height="144%"
+            filterUnits="objectBoundingBox"
+          >
+            <feGaussianBlur stdDeviation="2.4" />
+          </filter>
+        </defs>
+        <path
+          d="M12 50 C14 28 28 8 62 6 C84 4 98 10 120 8 C146 5 160 -1 186 2 C210 4 224 11 248 9 C276 6 292 0 318 3 C342 6 358 13 382 11 C400 9 412 20 414 38 C416 56 408 74 390 84 C370 92 348 86 326 88 C300 91 282 96 256 94 C230 92 214 86 190 88 C162 91 146 97 120 94 C96 92 78 86 56 88 C34 90 18 82 12 66 C8 54 8 46 12 50 Z"
+          fill="rgba(247,239,224,0.8)"
+          filter="url(#heroSlide1WelcomeFade)"
+        />
+      </MKBox>
+      <MKBox sx={{ position: "relative", zIndex: 1, minWidth: 0, pr: { xs: 0.6, sm: 1 } }}>
+        <MKTypography
+          component="p"
+          sx={{
+            m: 0,
+            fontFamily: '"Nunito", "Nunito-fallback", "Lato", sans-serif',
+            fontWeight: 800,
+            fontSize: { xs: "0.96rem", sm: "1.16rem", md: "1.34rem" },
+            lineHeight: 1.05,
+            color: "#172B4D",
+            letterSpacing: "-0.02em",
+          }}
+        >
+          {lead ? `${lead} ` : ""}
+          <MKBox component="span" sx={{ color: "#E39A12" }}>
+            2027
+          </MKBox>
+          {titleTail ? ` ${titleTail}` : ""}
+        </MKTypography>
+        <MKTypography
+          component="p"
+          sx={{
+            m: 0,
+            mt: 0.35,
+            fontFamily: '"Lato", "Lato-fallback", Helvetica, Arial, sans-serif',
+            fontStyle: "italic",
+            fontWeight: 700,
+            fontSize: { xs: "0.66rem", sm: "0.74rem", md: "0.82rem" },
+            lineHeight: 1.25,
+            color: "#243656",
+          }}
+        >
+          {subtitle}
+        </MKTypography>
+        <MKBox
+          aria-hidden
+          sx={{
+            mt: 0.55,
+            display: "flex",
+            alignItems: "center",
+            gap: "6px",
+          }}
+        >
+          <MKBox
+            sx={{
+              width: { xs: "58px", sm: "70px", md: "83px" },
+              height: "2px",
+              borderRadius: "999px",
+              background: "linear-gradient(90deg, #EBA433 0%, rgba(235, 164, 51, 0.18) 100%)",
+            }}
+          />
+          <MKBox
+            sx={{
+              width: { xs: "18px", sm: "22px", md: "26px" },
+              height: "2px",
+              borderRadius: "999px",
+              background:
+                "linear-gradient(90deg, rgba(46, 125, 50, 0.42) 0%, rgba(46, 125, 50, 0.08) 100%)",
+            }}
+          />
+        </MKBox>
+      </MKBox>
+    </MKBox>
+  );
+}
+
 const HeroSlide = memo(function HeroSlide({
   image,
   homePage,
@@ -266,7 +393,7 @@ const HeroSlide = memo(function HeroSlide({
 }) {
   const { t } = useTranslation();
 
-  // Rebuild slide 2: video left + Pacifico heading + yellow/orange gradient background
+  // Rebuild slide 2: video left + title heading + yellow/orange gradient background
   const [isParagraphExpanded, setIsParagraphExpanded] = useState(false);
 
   // Keep the video frame in sync with the current viewport. A one-time width
@@ -483,7 +610,7 @@ const HeroSlide = memo(function HeroSlide({
           }}
         >
           {/* Horizontal rectangular image for slide 2 - positioned above text box (on xs and sm screens) */}
-          {slideIndex === 1 && isActive && (
+          {slideIndex === 1 && isActive && (isMobile || isTabletRange) && (
             <MKBox
               sx={{
                 width: { xs: "90%", sm: "85%", md: 0 },
@@ -532,7 +659,7 @@ const HeroSlide = memo(function HeroSlide({
             </MKBox>
           )}
           {/* Horizontal rectangular image for slide 3 - positioned above text box (on xs and sm screens) */}
-          {slideIndex === 2 && isActive && (
+          {slideIndex === 2 && isActive && (isMobile || isTabletRange) && (
             <MKBox
               sx={{
                 width: { xs: "90%", sm: "85%", md: 0 },
@@ -581,7 +708,7 @@ const HeroSlide = memo(function HeroSlide({
             </MKBox>
           )}
           {/* Horizontal rectangular image for slide 4 - positioned above text box (on xs and sm screens) */}
-          {slideIndex === 3 && isActive && (
+          {slideIndex === 3 && isActive && (isMobile || isTabletRange) && (
             <MKBox
               sx={{
                 width: { xs: "90%", sm: "85%", md: 0 },
@@ -782,10 +909,9 @@ const HeroSlide = memo(function HeroSlide({
                 lineHeight: { xs: 1.3, sm: 1.35, md: 1.4, lg: 1.45 },
                 wordWrap: "break-word",
                 overflowWrap: "break-word",
-                fontWeight: 500,
-                letterSpacing: { xs: "0.1px", sm: "0.15px", md: "0.2px", lg: "0.25px" },
-                fontFamily:
-                  '"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif',
+                fontWeight: 800,
+                letterSpacing: "normal",
+                fontFamily: TITLE_FONT_FAMILY,
                 borderBottom: "3px solid #4FA953",
                 paddingBottom: { xs: 0.3, sm: 0.5, md: 0.7, lg: 0.9 },
                 paddingTop: { xs: 0, sm: 0, md: 0 },
@@ -825,15 +951,14 @@ const HeroSlide = memo(function HeroSlide({
                   xl: "0.95rem",
                 },
                 mb: { xs: 0.55, sm: 0.8, md: 0.85, lg: 1 },
-                color: "#2A2A2A",
-                fontWeight: "500",
+                color: "#5F6475",
+                fontWeight: 700,
                 lineHeight: { xs: 1.35, sm: 1.45, md: 1.6 },
                 wordWrap: "break-word",
                 overflowWrap: "break-word",
                 textAlign: { xs: "center", sm: "center", md: "left" },
-                fontFamily:
-                  '"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif',
-                letterSpacing: { xs: "0.5px", sm: "0.7px", md: "0.9px", lg: "1.1px" },
+                fontFamily: SUBTITLE_FONT_FAMILY,
+                letterSpacing: "normal",
               }}
             >
               {slideIndex === 1
@@ -1442,7 +1567,7 @@ const HeroSlide = memo(function HeroSlide({
       {isFirstSlide && showHeroLcp && (
         <MKBox
           component="img"
-          src={heroMainImage}
+          src={image}
           alt=""
           aria-hidden="true"
           loading="eager"
@@ -1476,21 +1601,23 @@ const HeroSlide = memo(function HeroSlide({
             width: "100%",
           }}
         >
-          <CriticalImage
-            src={BRAND_LOGOS.hindiYellow.fallback}
-            fallbackSrc={BRAND_LOGOS.hindiYellow.primary}
-            reserveWidth={120}
-            reserveHeight={120}
-            display={{ xs: "inline", sm: "none" }}
-            alt="Aadar Foundation Logo"
-            sx={{
-              width: { xs: "120px", sm: "100px", md: "120px", lg: "120px" },
-              height: { xs: "120px", sm: "100px", md: "120px", lg: "120px" },
-              mb: 2,
-              objectFit: "contain",
-              filter: { xs: "drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3))", sm: "none" },
-            }}
-          />
+          {isMobile ? (
+            <CriticalImage
+              src={BRAND_LOGOS.hindiYellow.primary}
+              fallbackSrc={BRAND_LOGOS.hindiYellow.fallback}
+              reserveWidth={120}
+              reserveHeight={120}
+              display={{ xs: "inline", sm: "none" }}
+              alt="Aadar Foundation Logo"
+              sx={{
+                width: { xs: "120px", sm: "100px", md: "120px", lg: "120px" },
+                height: { xs: "120px", sm: "100px", md: "120px", lg: "120px" },
+                mb: 2,
+                objectFit: "contain",
+                filter: { xs: "drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3))", sm: "none" },
+              }}
+            />
+          ) : null}
           <MKTypography
             color="white"
             textAlign="center"
@@ -1507,51 +1634,46 @@ const HeroSlide = memo(function HeroSlide({
             size="small"
             data-hero-button="slide1-mobile"
             sx={{
-              mt: 2,
-              mb: { xs: 1, sm: 3 },
-              px: { xs: "18px", sm: "22px" },
-              py: { xs: "10px", sm: "11px" },
-              fontWeight: 700,
-              fontSize: { xs: "15px", sm: "16px" },
+              mt: "26px",
+              mb: { xs: 1.5, sm: 3 },
+              mx: "auto",
+              px: "20px",
+              py: 0,
+              width: "210px",
+              minWidth: "200px",
+              maxWidth: "calc(100% - 32px)",
+              height: "58px",
+              minHeight: "58px",
+              fontWeight: 600,
+              fontSize: "17px",
               lineHeight: 1.2,
               textTransform: "none",
-              borderRadius: "14px",
+              borderRadius: "12px",
               border: "none",
-              backgroundColor: "#FFFFFF",
-              color: "#D99B17",
-              boxShadow: "0 8px 18px rgba(0, 0, 0, 0.12)",
+              backgroundColor: "#F3A900",
+              color: "#172B4D",
+              boxShadow: "0 4px 12px rgba(23, 43, 77, 0.18)",
               position: "relative",
-              overflow: "hidden",
-              "&::before": {
-                content: '""',
-                position: "absolute",
-                top: 0,
-                left: "-100%",
-                width: "100%",
-                height: "100%",
-                background:
-                  "linear-gradient(90deg, transparent, rgba(255, 193, 7, 0.1), transparent)",
-                transition: "left 0.5s ease",
-              },
+              overflow: "visible",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              whiteSpace: "nowrap",
               "&:hover": {
-                backgroundColor: "#FFFFFF",
-                transform: "translateY(-2px)",
-                boxShadow: "0 10px 22px rgba(0, 0, 0, 0.16)",
+                backgroundColor: "#E09A00",
+                transform: "translateY(-1px)",
+                boxShadow: "0 6px 14px rgba(23, 43, 77, 0.22)",
                 border: "none",
                 "& .arrow-icon": {
-                  transform: "translateX(4px)",
-                  color: "#D99B17",
+                  transform: "translateX(3px)",
+                  color: "#172B4D",
                 },
-                color: "#D99B17",
+                color: "#172B4D",
               },
               "&:active": {
-                transform: "translateY(-1px) scale(1.02)",
+                transform: "translateY(0)",
               },
-              transition: "all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)",
-              "&::after": {
-                opacity: 0,
-                transition: "opacity 0.4s ease",
-              },
+              transition: "all 0.25s ease",
             }}
             component={Link}
             to={DONATE_PAGE_PATH}
@@ -1561,9 +1683,9 @@ const HeroSlide = memo(function HeroSlide({
             <ArrowForwardIcon
               className="arrow-icon"
               sx={{
-                ml: "6px",
-                fontSize: { xs: "16px", sm: "17px" },
-                color: "#D99B17",
+                ml: "8px",
+                fontSize: "18px",
+                color: "#172B4D",
                 transition: "transform 0.25s ease",
               }}
             />
@@ -1615,21 +1737,23 @@ const HeroSlide = memo(function HeroSlide({
             fontFamily='"Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
             sx={{ fontSize: { xs: "1.5rem", sm: "1.7rem", md: "2rem", lg: "2rem" } }}
           >
-            <CriticalImage
-              src={BRAND_LOGOS.hindiWhite.primary}
-              fallbackSrc={BRAND_LOGOS.hindiWhite.fallback}
-              reserveWidth={120}
-              reserveHeight={56}
-              alt="Aadar Foundation Logo"
-              sx={{
-                width: { xs: "80px", sm: "100px", md: "120px", lg: "120px" },
-                height: "auto",
-                maxHeight: { xs: "80px", sm: "100px", md: "120px" },
-                objectFit: "contain",
-                my: 1,
-                mb: -2,
-              }}
-            />
+            {!isMobile ? (
+              <CriticalImage
+                src={BRAND_LOGOS.hindiWhite.primary}
+                fallbackSrc={BRAND_LOGOS.hindiWhite.fallback}
+                reserveWidth={120}
+                reserveHeight={56}
+                alt="Aadar Foundation Logo"
+                sx={{
+                  width: { xs: "80px", sm: "100px", md: "120px", lg: "120px" },
+                  height: "auto",
+                  maxHeight: { xs: "80px", sm: "100px", md: "120px" },
+                  objectFit: "contain",
+                  my: 1,
+                  mb: -2,
+                }}
+              />
+            ) : null}
           </MKTypography>
           <MKTypography
             variant="body"
@@ -1681,14 +1805,30 @@ const HeroSlide = memo(function HeroSlide({
                 element.style.setProperty("overflow", "hidden", "important");
                 // Set padding based on screen size (Material-UI spacing: 8px per unit)
                 const width = window.innerWidth;
-                if (width < 600) {
-                  element.style.setProperty("padding", "10px 18px", "important");
-                  element.style.setProperty("font-size", "15px", "important");
-                  element.style.setProperty("margin-top", "1rem", "important");
-                } else if (width < 960) {
-                  element.style.setProperty("padding", "11px 22px", "important");
-                  element.style.setProperty("font-size", "16px", "important");
-                  element.style.setProperty("margin-top", "1.25rem", "important");
+                if (width < 992) {
+                  element.style.setProperty("background-color", "#F3A900", "important");
+                  element.style.setProperty("color", "#172B4D", "important");
+                  element.style.setProperty("padding", "0 20px", "important");
+                  element.style.setProperty(
+                    "font-size",
+                    width < 768 ? "17px" : "18px",
+                    "important"
+                  );
+                  element.style.setProperty("font-weight", "600", "important");
+                  element.style.setProperty("margin-top", "26px", "important");
+                  element.style.setProperty("margin-left", "0", "important");
+                  element.style.setProperty("margin-right", "0", "important");
+                  element.style.setProperty("width", "210px", "important");
+                  element.style.setProperty("min-width", "200px", "important");
+                  element.style.setProperty("max-width", "220px", "important");
+                  element.style.setProperty("height", "58px", "important");
+                  element.style.setProperty("min-height", "58px", "important");
+                  element.style.setProperty("border-radius", "12px", "important");
+                  element.style.setProperty(
+                    "box-shadow",
+                    "0 4px 12px rgba(23, 43, 77, 0.18)",
+                    "important"
+                  );
                 } else {
                   element.style.setProperty("padding", "12px 28px", "important");
                   element.style.setProperty("font-size", "19px", "important");
@@ -1699,40 +1839,40 @@ const HeroSlide = memo(function HeroSlide({
             style={{
               // Critical inline styles that must load immediately (before CSS)
               // Always apply base styles regardless of active state for first load
-              backgroundColor: "#FFFFFF",
-              color: "#D99B17",
+              backgroundColor:
+                typeof window !== "undefined" && window.innerWidth < 992 ? "#F3A900" : "#FFFFFF",
+              color:
+                typeof window !== "undefined" && window.innerWidth < 992 ? "#172B4D" : "#D99B17",
               border: "none",
-              boxShadow: "0 8px 18px rgba(0, 0, 0, 0.12)",
+              boxShadow:
+                typeof window !== "undefined" && window.innerWidth < 992
+                  ? "0 4px 12px rgba(23, 43, 77, 0.18)"
+                  : "0 8px 18px rgba(0, 0, 0, 0.12)",
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
               cursor: "pointer",
               textDecoration: "none",
-              borderRadius: "14px",
-              fontWeight: "700",
+              borderRadius:
+                typeof window !== "undefined" && window.innerWidth < 992 ? "12px" : "14px",
+              fontWeight: typeof window !== "undefined" && window.innerWidth < 992 ? "600" : "700",
               position: "relative",
               overflow: "hidden",
               // Base padding - responsive values will be applied via sx prop after Material-UI loads
               // Material-UI spacing: 8px per unit, so px: 3.5 = 28px ≈ 1.75rem, py: 0.9 = 7.2px ≈ 0.45rem
               padding:
-                typeof window !== "undefined" && window.innerWidth < 600
-                  ? "10px 18px"
-                  : typeof window !== "undefined" && window.innerWidth < 960
-                  ? "11px 22px"
-                  : "12px 28px",
+                typeof window !== "undefined" && window.innerWidth < 992 ? "0 20px" : "12px 28px",
               fontSize:
-                typeof window !== "undefined" && window.innerWidth < 600
-                  ? "15px"
-                  : typeof window !== "undefined" && window.innerWidth < 960
-                  ? "16px"
+                typeof window !== "undefined" && window.innerWidth < 768
+                  ? "17px"
+                  : typeof window !== "undefined" && window.innerWidth < 992
+                  ? "18px"
                   : "19px",
-              // Margin-top: mt: 2 = 16px = 1rem, mt: 2.5 = 20px = 1.25rem, mt: 3 = 24px = 1.5rem
+              width: typeof window !== "undefined" && window.innerWidth < 992 ? "210px" : undefined,
+              height: typeof window !== "undefined" && window.innerWidth < 992 ? "58px" : undefined,
+              // Margin-top: 26px on mobile/tablet, 1.5rem on desktop
               marginTop:
-                typeof window !== "undefined" && window.innerWidth < 576
-                  ? "1rem"
-                  : typeof window !== "undefined" && window.innerWidth < 960
-                  ? "1.25rem"
-                  : "1.5rem",
+                typeof window !== "undefined" && window.innerWidth < 992 ? "26px" : "1.5rem",
               // Apply visibility and transform based on state
               // Note: When shouldAnimate is true, let CSS animation handle transform completely
               ...(isActive && isFirstSlide && !shouldAnimate
@@ -1764,22 +1904,33 @@ const HeroSlide = memo(function HeroSlide({
                 : {}),
             }}
             sx={{
-              mt: { xs: 2, sm: 2.5, md: 3 },
-              ml: -2,
-              px: { xs: "18px", sm: "22px", md: "28px" },
-              py: { xs: "10px", sm: "11px", md: "12px" },
-              fontWeight: 700,
-              fontSize: { xs: "15px", sm: "16px", md: "19px" },
+              mt: { xs: "26px", sm: "26px", md: "26px", lg: 3 },
+              ml: { xs: 0, sm: 0, md: 0, lg: -2 },
+              mr: { xs: 0, sm: 0, md: 0, lg: 0 },
+              px: { xs: "20px", sm: "20px", md: "20px", lg: "28px" },
+              py: { xs: 0, sm: 0, md: 0, lg: "12px" },
+              width: { xs: "210px", sm: "210px", md: "220px", lg: "auto" },
+              minWidth: { xs: "200px", sm: "200px", md: "200px", lg: "auto" },
+              maxWidth: { xs: "220px", sm: "220px", md: "220px", lg: "none" },
+              height: { xs: "58px", sm: "58px", md: "58px", lg: "auto" },
+              minHeight: { xs: "58px", sm: "58px", md: "58px", lg: "auto" },
+              fontWeight: { xs: 600, sm: 600, md: 600, lg: 700 },
+              fontSize: { xs: "17px", sm: "17px", md: "18px", lg: "19px" },
               lineHeight: 1.2,
               textTransform: "none",
-              borderRadius: "14px",
+              borderRadius: { xs: "12px", sm: "12px", md: "12px", lg: "14px" },
               border: "none",
-              backgroundColor: "#FFFFFF",
-              color: "#D99B17",
-              boxShadow: "0 8px 18px rgba(0, 0, 0, 0.12)",
-              // Removed backgroundColor, color, boxShadow from sx to prevent Material-UI from overriding inline styles
+              backgroundColor: { xs: "#F3A900", sm: "#F3A900", md: "#F3A900", lg: "#FFFFFF" },
+              color: { xs: "#172B4D", sm: "#172B4D", md: "#172B4D", lg: "#D99B17" },
+              boxShadow: {
+                xs: "0 4px 12px rgba(23, 43, 77, 0.18)",
+                sm: "0 4px 12px rgba(23, 43, 77, 0.18)",
+                md: "0 4px 12px rgba(23, 43, 77, 0.18)",
+                lg: "0 8px 18px rgba(0, 0, 0, 0.12)",
+              },
               position: "relative",
               overflow: "hidden",
+              whiteSpace: "nowrap",
               "&::before": {
                 content: '""',
                 position: "absolute",
@@ -1792,15 +1943,18 @@ const HeroSlide = memo(function HeroSlide({
                 transition: "left 0.5s ease",
               },
               "&:hover": {
-                backgroundColor: "#FFFFFF",
+                backgroundColor: { xs: "#E09A00", sm: "#E09A00", md: "#E09A00", lg: "#FFFFFF" },
                 transform: "translateY(-2px)",
-                boxShadow: "0 10px 22px rgba(0, 0, 0, 0.16)",
+                boxShadow: {
+                  xs: "0 6px 14px rgba(23, 43, 77, 0.22)",
+                  lg: "0 10px 22px rgba(0, 0, 0, 0.16)",
+                },
                 border: "none",
                 "& .arrow-icon": {
                   transform: "translateX(4px)",
-                  color: "#D99B17",
+                  color: { xs: "#172B4D", sm: "#172B4D", md: "#172B4D", lg: "#D99B17" },
                 },
-                color: "#D99B17",
+                color: { xs: "#172B4D", sm: "#172B4D", md: "#172B4D", lg: "#D99B17" },
               },
               "&:active": {
                 transform: "translateY(-1px) scale(1.02)",
@@ -1819,14 +1973,16 @@ const HeroSlide = memo(function HeroSlide({
               className="arrow-icon"
               sx={{
                 ml: "8px",
-                fontSize: { xs: "16px", sm: "17px", md: "18px" },
-                color: "#D99B17",
+                fontSize: { xs: "18px", sm: "18px", md: "18px", lg: "18px" },
+                color: { xs: "#172B4D", sm: "#172B4D", md: "#172B4D", lg: "#D99B17" },
                 transition: "transform 0.25s ease",
               }}
             />
           </MKButton>
         </MKBox>
       )}
+
+      {isFirstSlide && <HeroSlide1Welcome />}
     </MKBox>
   );
 });
@@ -2043,17 +2199,51 @@ function Home() {
           box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12) !important;
         }
         
-        /* Responsive styles for mobile Help Today button */
-        @media (max-width: 599px) {
+        /* Mobile and tablet Help Today button */
+        @media (max-width: 991px) {
+          [data-hero-button="slide1"],
           [data-hero-button="slide1-mobile"],
-          [data-hero-button="slide1-mobile"].MuiButton-root {
-            padding: 10px 18px !important;
-            font-size: 15px !important;
-            margin-top: 1rem !important;
-            margin-bottom: 1.5rem !important;
+          [data-hero-button="slide1"].MuiButton-root,
+          [data-hero-button="slide1-mobile"].MuiButton-root,
+          button.hero-slide-1-button,
+          button.hero-slide-1-button.active,
+          a.hero-slide-1-button,
+          a.hero-slide-1-button.active {
+            background-color: #F3A900 !important;
+            color: #172B4D !important;
+            width: 210px !important;
+            min-width: 200px !important;
+            max-width: 220px !important;
+            height: 58px !important;
+            min-height: 58px !important;
+            padding: 0 20px !important;
+            margin-top: 26px !important;
+            margin-left: auto !important;
+            margin-right: auto !important;
+            font-size: 17px !important;
+            font-weight: 600 !important;
+            border-radius: 12px !important;
+            box-shadow: 0 4px 12px rgba(23, 43, 77, 0.18) !important;
+            white-space: nowrap !important;
+          }
+          [data-hero-button="slide1"] .arrow-icon,
+          [data-hero-button="slide1-mobile"] .arrow-icon,
+          a.hero-slide-1-button .arrow-icon {
+            color: #172B4D !important;
+            margin-left: 8px !important;
+            font-size: 18px !important;
           }
         }
-        @media (min-width: 960px) {
+        @media (min-width: 768px) and (max-width: 991px) {
+          [data-hero-button="slide1"],
+          [data-hero-button="slide1"].MuiButton-root,
+          a.hero-slide-1-button,
+          a.hero-slide-1-button.active {
+            width: 220px !important;
+            font-size: 18px !important;
+          }
+        }
+        @media (min-width: 992px) {
           [data-hero-button="slide1"],
           [data-hero-button="slide1"].MuiButton-root,
           a.hero-slide-1-button,
@@ -2360,27 +2550,32 @@ function Home() {
       slide1Buttons.forEach((btn) => {
         if (btn && btn.style) {
           // Use setProperty with important flag
-          btn.style.setProperty("background-color", "white", "important");
-          btn.style.setProperty("color", "#D99B17", "important");
           btn.style.setProperty("border", "none", "important");
           btn.style.setProperty("display", "inline-flex", "important");
           btn.style.setProperty("align-items", "center", "important");
           btn.style.setProperty("justify-content", "center", "important");
           btn.style.setProperty("cursor", "pointer", "important");
-          btn.style.setProperty("border-radius", "14px", "important");
-          btn.style.setProperty("font-weight", "700", "important");
+          if (window.innerWidth >= 992) {
+            btn.style.setProperty("background-color", "white", "important");
+            btn.style.setProperty("color", "#D99B17", "important");
+            btn.style.setProperty("border-radius", "14px", "important");
+            btn.style.setProperty("font-weight", "700", "important");
+          }
           btn.style.setProperty("position", "relative", "important");
           btn.style.setProperty("overflow", "hidden", "important");
           btn.style.setProperty("box-shadow", "0 8px 18px rgba(0, 0, 0, 0.12)", "important");
           const width = window.innerWidth;
-          if (width < 600) {
-            btn.style.setProperty("padding", "10px 18px", "important");
-            btn.style.setProperty("font-size", "15px", "important");
-            btn.style.setProperty("margin-top", "1rem", "important");
-          } else if (width < 960) {
-            btn.style.setProperty("padding", "11px 22px", "important");
-            btn.style.setProperty("font-size", "16px", "important");
-            btn.style.setProperty("margin-top", "1.25rem", "important");
+          if (width < 992) {
+            btn.style.setProperty("background-color", "#F3A900", "important");
+            btn.style.setProperty("color", "#172B4D", "important");
+            btn.style.setProperty("padding", "0 20px", "important");
+            btn.style.setProperty("font-size", width < 768 ? "17px" : "18px", "important");
+            btn.style.setProperty("font-weight", "600", "important");
+            btn.style.setProperty("margin-top", "26px", "important");
+            btn.style.setProperty("width", width < 768 ? "210px" : "220px", "important");
+            btn.style.setProperty("height", "58px", "important");
+            btn.style.setProperty("border-radius", "12px", "important");
+            btn.style.setProperty("box-shadow", "0 4px 12px rgba(23, 43, 77, 0.18)", "important");
           } else {
             btn.style.setProperty("padding", "12px 28px", "important");
             btn.style.setProperty("font-size", "19px", "important");
@@ -2812,45 +3007,40 @@ function Home() {
 
     // Preload slide background images (cheap, local) after first paint
     const preloadImages = () => {
-      const isMobile = window.innerWidth < 768;
-      let imageUrls;
-      if (isMobile) {
-        imageUrls = [
-          heroMainImage,
-          BRAND_LOGOS.hindiYellow.fallback,
-          slide2MobileBgWebp,
-          slide3MobileBgWebp,
-          slide4MobileBgWebp,
-        ];
-      } else {
-        imageUrls = heroSlideBg
-          ? [heroMainImage, BRAND_LOGOS.hindiWhite.fallback, heroSlideBg]
-          : [heroMainImage, BRAND_LOGOS.hindiWhite.fallback];
-      }
+      const narrow = window.innerWidth < 768;
+      const imageUrls = narrow ? [slide2MobileBgWebp] : heroSlideBg ? [heroSlideBg] : [];
       imageUrls.forEach((src) => {
         if (!src) return;
         const img = new Image();
         img.decoding = "async";
-        img.loading = "eager";
-        if (!isMobile && src === heroMainImage) {
-          img.fetchPriority = "high";
-        }
         img.src = src;
       });
     };
 
-    const imageTimeoutId = window.setTimeout(preloadImages, 0);
+    let idleId;
+    let timeoutId;
+    if ("requestIdleCallback" in window) {
+      idleId = window.requestIdleCallback(preloadImages, { timeout: 4000 });
+    } else {
+      timeoutId = window.setTimeout(preloadImages, 1800);
+    }
 
     return () => {
-      window.clearTimeout(imageTimeoutId);
+      if (idleId != null && "cancelIdleCallback" in window) {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timeoutId != null) {
+        window.clearTimeout(timeoutId);
+      }
     };
-  }, [heroMainImage, heroSlideBg]);
+  }, [heroSlideBg]);
 
   // Hero slides (slide 2, slide 3, and slide 4 share the same special video layout)
+  const heroFirstImage = isNarrowViewport ? heroMainImageMobile : heroMainImage;
   const heroSlides = useMemo(() => {
-    const slideBg = heroSlideBg || heroMainImage;
-    return [{ image: heroMainImage }, { image: slideBg }, { image: slideBg }, { image: slideBg }];
-  }, [heroSlideBg, heroMainImage]);
+    const slideBg = heroSlideBg || heroFirstImage;
+    return [{ image: heroFirstImage }, { image: slideBg }, { image: slideBg }, { image: slideBg }];
+  }, [heroSlideBg, heroFirstImage]);
 
   return (
     <MKBox minWidth="320px">
@@ -3370,6 +3560,36 @@ function Home() {
               position: relative !important;
               overflow: hidden !important;
               box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12) !important;
+            }
+
+            @media (max-width: 991px) {
+              [data-hero-button="slide1"],
+              [data-hero-button="slide1-mobile"],
+              [data-hero-button="slide1"].MuiButton-root,
+              [data-hero-button="slide1-mobile"].MuiButton-root,
+              button.hero-slide-1-button,
+              button.hero-slide-1-button.active,
+              a.hero-slide-1-button,
+              a.hero-slide-1-button.active {
+                background-color: #F3A900 !important;
+                color: #172B4D !important;
+                width: 210px !important;
+                min-width: 200px !important;
+                max-width: 220px !important;
+                height: 58px !important;
+                min-height: 58px !important;
+                padding: 0 20px !important;
+                margin-top: 26px !important;
+                font-size: 17px !important;
+                font-weight: 600 !important;
+                border-radius: 12px !important;
+                box-shadow: 0 4px 12px rgba(23, 43, 77, 0.18) !important;
+              }
+              [data-hero-button="slide1"] .arrow-icon,
+              [data-hero-button="slide1-mobile"] .arrow-icon,
+              a.hero-slide-1-button .arrow-icon {
+                color: #172B4D !important;
+              }
             }
             
             [data-hero-button="slide2"],

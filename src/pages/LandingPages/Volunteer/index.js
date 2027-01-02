@@ -42,6 +42,7 @@ import { DONATE_PAGE_PATH } from "utils/donation";
 // Images
 import LandingPageHero from "components/LandingPageHero";
 import team from "assets/images/aboutPageImages/teamImg.jpg";
+import { sectionHeadingSx } from "utils/fonts";
 
 function Volunteer() {
   const { t } = useTranslation();
@@ -246,10 +247,7 @@ function Volunteer() {
               >
                 <MKTypography
                   variant="h3"
-                  fontSize={{ xs: "1.5rem", sm: "1.75rem", md: "1.875rem", lg: "1.875rem" }}
-                  fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
-                  sx={{ letterSpacing: "0.05rem", fontWeight: 500 }}
-                  pb={{ xs: 2, sm: 4 }}
+                  sx={{ ...sectionHeadingSx("left"), mb: { xs: 2.5, md: 3.5 } }}
                 >
                   {volunteerPage.title}
                 </MKTypography>

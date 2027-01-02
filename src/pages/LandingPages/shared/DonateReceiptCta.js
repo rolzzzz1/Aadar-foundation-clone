@@ -11,6 +11,7 @@ import MKBox from "components/MKBox";
 import MKButton from "components/MKButton";
 import MKTypography from "components/MKTypography";
 import { DONATION_RECEIPT_PATH } from "utils/donation";
+import { subtitleSx } from "utils/fonts";
 
 const BODY_FALLBACK = "Retrieve or download your official 80G receipt for online donations only.";
 const ONLINE_BODY_FALLBACK =
@@ -348,9 +349,7 @@ export default function DonateReceiptCta({ variant = "cta", sx = {} }) {
           <MKBox sx={{ minWidth: 0, flex: 1 }}>
             <MKTypography
               sx={{
-                fontFamily:
-                  '"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif',
-                fontWeight: 500,
+                ...subtitleSx,
                 color: "#1f2a44",
                 fontSize: { xs: "1.08rem", sm: "1.35rem", md: "1.45rem" },
                 lineHeight: 1.3,

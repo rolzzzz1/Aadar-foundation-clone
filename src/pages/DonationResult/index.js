@@ -38,9 +38,9 @@ import { loadDonationReceipt, saveDonationReceipt } from "utils/donationReceiptS
 import { formatInr } from "utils/receiptFormat";
 import { getReceiptCopy } from "utils/receiptI18n";
 import { postJson } from "utils/api";
+import { TITLE_FONT_FAMILY } from "utils/fonts";
 
-const HEADING_FONT =
-  '"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif';
+const HEADING_FONT = TITLE_FONT_FAMILY;
 const brandGreen = "#2e7d32";
 const payOrange = "#e67e22";
 
@@ -52,7 +52,7 @@ const RECEIPT_LOOKUP_SUPPORT_PHONE = RECEIPT_LOOKUP_SUPPORT_PHONES.join(", ");
 function needsServerConfirm(r) {
   if (!r) return false;
   // Checkout already verified with Razorpay — no second confirm pass.
-  if (r.verified === true && r.status === "success") return false;
+  if (r.verified === true && r.status === "success" && r.receiptAccessToken) return false;
   return !!(r?.paymentId && r?.orderId && r?.donor?.pan && r?.status !== "failed");
 }
 
@@ -84,6 +84,8 @@ function mergeConfirmedRecord(initial, result) {
     testMode: initial.testMode,
     locale: initial.locale || result.record.locale,
     receiptEmailSent: !!result.receipt_email_sent,
+    receiptAccessToken:
+      (result.record && result.record.receiptAccessToken) || result.receipt_access_token || "",
   };
 }
 
@@ -176,6 +178,7 @@ export default function DonationResultPage() {
   const [lookup, setLookup] = useState({
     paymentId: "",
     email: "",
+    mobile: "",
     pan: "",
   });
   const emailSendAttemptedRef = useRef(false);
@@ -333,6 +336,8 @@ export default function DonationResultPage() {
       try {
         const result = await postJson("/api/donation-receipt-resend", {
           payment_id: record.paymentId,
+          receipt_no: record.receiptNo || "",
+          access_token: record.receiptAccessToken || "",
           locale: record.locale || "en",
           force: false,
         });
@@ -437,13 +442,21 @@ export default function DonationResultPage() {
 
     const paymentId = normalizePaymentId(lookup.paymentId);
     const email = normalizeEmail(lookup.email);
+    const mobile = String(lookup.mobile || "")
+      .replace(/\D/g, "")
+      .slice(-10);
     const pan = normalizePan(lookup.pan);
+    const provided = [
+      email.includes("@") ? email : "",
+      mobile.length === 10 ? mobile : "",
+      pan.length === 10 ? pan : "",
+    ].filter(Boolean).length;
 
     if (!paymentId || paymentId.length < 5) {
       setLookupError(t("donationResult.lookupInvalid"));
       return;
     }
-    if (!pan || pan.length !== 10) {
+    if (provided < 2) {
       setLookupError(t("donationResult.lookupInvalid"));
       return;
     }
@@ -452,8 +465,9 @@ export default function DonationResultPage() {
     try {
       const result = await postJson("/api/donation-receipt", {
         payment_id: paymentId,
-        donor_email: email || "",
-        donor_pan: pan,
+        donor_email: email.includes("@") ? email : "",
+        donor_contact: mobile.length === 10 ? mobile : "",
+        donor_pan: pan.length === 10 ? pan : "",
       });
 
       const next = result && result.record ? result.record : null;
@@ -578,7 +592,7 @@ export default function DonationResultPage() {
               <Typography
                 sx={{
                   fontFamily: HEADING_FONT,
-                  fontWeight: 500,
+                  fontWeight: 800,
                   color: "#1f2a44",
                   fontSize: { xs: "1.1rem", sm: "1.35rem" },
                   lineHeight: 1.25,
@@ -661,7 +675,7 @@ export default function DonationResultPage() {
                   </Typography>
 
                   <TextField
-                    label={t("donationResult.lookupEmail", "Email (optional)")}
+                    label={t("donationResult.lookupEmail", "Email")}
                     value={lookup.email}
                     onChange={(e) =>
                       setLookup((prev) => ({ ...prev, email: e.target.value || "" }))
@@ -676,6 +690,26 @@ export default function DonationResultPage() {
                     InputProps={{
                       startAdornment: (
                         <EmailOutlinedIcon sx={{ mr: 1, color: "#4a6a8a", fontSize: 20 }} />
+                      ),
+                    }}
+                  />
+
+                  <TextField
+                    label={t("donationResult.lookupMobile", "Mobile number")}
+                    value={lookup.mobile}
+                    onChange={(e) =>
+                      setLookup((prev) => ({ ...prev, mobile: e.target.value || "" }))
+                    }
+                    placeholder={t(
+                      "donationResult.lookupMobilePh",
+                      "Enter the mobile number used during donation"
+                    )}
+                    size="medium"
+                    fullWidth
+                    sx={lookupFieldSx}
+                    InputProps={{
+                      startAdornment: (
+                        <SmsOutlinedIcon sx={{ mr: 1, color: "#4a6a8a", fontSize: 20 }} />
                       ),
                     }}
                   />
@@ -1052,7 +1086,7 @@ export default function DonationResultPage() {
           )}
           <Typography
             variant="h4"
-            sx={{ fontFamily: HEADING_FONT, fontWeight: 500, fontSize: "1.5rem", color: "#1f2a44" }}
+            sx={{ fontFamily: HEADING_FONT, fontWeight: 800, fontSize: "1.5rem", color: "#1f2a44" }}
           >
             {title}
           </Typography>

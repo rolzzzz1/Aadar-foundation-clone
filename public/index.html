@@ -82,11 +82,11 @@
         }
       }
     </script>
-    <!-- LCP hero image — original black-and-white photo -->
+    <!-- LCP hero image — smaller file on phones, full photo on laptop -->
     <link
       rel="preload"
       as="image"
-      href="%PUBLIC_URL%/assets/images/mainThemeImages/aadar-main-black2.webp"
+      href="%PUBLIC_URL%/assets/images/mainThemeImages/aadar-main-black2-mobile.webp"
       type="image/webp"
       media="(max-width: 767px)"
       fetchpriority="high"
@@ -97,31 +97,29 @@
       href="%PUBLIC_URL%/assets/images/mainThemeImages/aadar-main-black2.webp"
       type="image/webp"
       media="(min-width: 768px)"
-    />
-    <link
-      rel="preload"
-      as="image"
-      href="%PUBLIC_URL%/assets/images/aadarHindiYellow.png"
       fetchpriority="high"
     />
     <link
       rel="preload"
       as="image"
-      href="%PUBLIC_URL%/assets/images/aadarHindiWhite.png"
+      href="%PUBLIC_URL%/assets/images/aadarHindiYellow.webp"
+      type="image/webp"
+      media="(max-width: 575px)"
       fetchpriority="high"
     />
     <link
       rel="preload"
       as="image"
-      href="%PUBLIC_URL%/assets/images/mainThemeImages/page-hero-mobile.jpg?v=2"
-      type="image/jpeg"
-      media="(max-width: 767px)"
-      fetchpriority="low"
+      href="%PUBLIC_URL%/assets/images/aadarHindiWhite.webp"
+      type="image/webp"
+      media="(min-width: 576px)"
+      fetchpriority="high"
     />
     <link
       rel="preload"
       as="image"
-      href="%PUBLIC_URL%/assets/images/logos/logo-aadar.jpg"
+      href="%PUBLIC_URL%/assets/images/logos/logo-aadar-nav.webp"
+      type="image/webp"
       fetchpriority="high"
     />
     <!-- DNS prefetch for external resources -->
@@ -144,28 +142,28 @@
          with the metric-adjusted "Lato-fallback" / "RobotoSlab-fallback"
          @font-face declarations above, the font swap is nearly
          invisible and contributes almost zero CLS. -->
-    <!-- Primary UI fonts only on first paint; Hindi + display fonts load after idle -->
+    <!-- Primary UI and title fonts on first paint; Hindi fonts load after idle -->
     <link
       rel="preload"
       as="style"
-      href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Roboto+Slab:wght@700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Nunito:wght@800&family=Roboto+Slab:wght@700&display=swap"
     />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Roboto+Slab:wght@700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Nunito:wght@800&family=Roboto+Slab:wght@700&display=swap"
       media="print"
       onload="this.media='all'"
     />
     <noscript>
       <link
         rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Roboto+Slab:wght@700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Nunito:wght@800&family=Roboto+Slab:wght@700&display=swap"
       />
     </noscript>
     <script>
       (function () {
         var secondary =
-          "https://fonts.googleapis.com/css2?family=Hind:wght@400;600;700&family=Mukta:wght@400;600;700&family=Pacifico&display=swap";
+          "https://fonts.googleapis.com/css2?family=Hind:wght@400;600;700&family=Mukta:wght@400;600;700&display=swap";
         var loadSecondary = function () {
           if (document.getElementById("aadar-secondary-fonts")) return;
           var link = document.createElement("link");
@@ -190,18 +188,32 @@
         }
       })();
     </script>
-    <link
-      href="https://fonts.googleapis.com/css2?family=Material+Icons+Outlined&family=Material+Icons+Round&display=swap"
-      rel="stylesheet"
-      media="print"
-      onload="this.media='all'"
-    />
     <noscript>
       <link
         href="https://fonts.googleapis.com/css2?family=Material+Icons+Outlined&family=Material+Icons+Round&display=swap"
         rel="stylesheet"
       />
     </noscript>
+    <script>
+      (function () {
+        var loadIcons = function () {
+          if (document.getElementById("aadar-material-icons")) return;
+          var link = document.createElement("link");
+          link.id = "aadar-material-icons";
+          link.rel = "stylesheet";
+          link.href =
+            "https://fonts.googleapis.com/css2?family=Material+Icons+Outlined&family=Material+Icons+Round&display=swap";
+          document.head.appendChild(link);
+        };
+        if ("requestIdleCallback" in window) {
+          requestIdleCallback(loadIcons, { timeout: 2500 });
+        } else {
+          window.addEventListener("load", function () {
+            setTimeout(loadIcons, 800);
+          });
+        }
+      })();
+    </script>
     <!-- Critical CSS for CTA buttons - must load before React to prevent FOUC -->
     <style>
       /*
@@ -261,13 +273,13 @@
         line-gap-override: 0%;
       }
       @font-face {
-        font-family: "Pacifico-fallback";
+        font-family: "Nunito-fallback";
         font-style: normal;
-        font-weight: 400;
-        src: local("Segoe Script"), local("Brush Script MT"), local("cursive");
-        size-adjust: 108%;
-        ascent-override: 102%;
-        descent-override: 32%;
+        font-weight: 100 900;
+        src: local("Arial Bold"), local("Arial-BoldMT"), local("Arial");
+        size-adjust: 100%;
+        ascent-override: 101.1%;
+        descent-override: 35.3%;
         line-gap-override: 0%;
       }
 
@@ -298,28 +310,30 @@
         box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15), 0 2px 8px rgba(0, 0, 0, 0.1) !important;
       }
 
-      /* Responsive margin-top and padding for slide 1 button */
-      @media (max-width: 599px) {
+      /* Mobile and tablet Help Today button */
+      @media (max-width: 991px) {
         [data-hero-button="slide1"],
         [data-hero-button="slide1-mobile"],
         [data-hero-button="slide1"].MuiButton-root,
         [data-hero-button="slide1-mobile"].MuiButton-root,
         button.hero-slide-1-button,
         a.hero-slide-1-button {
-          margin-top: 1rem !important;
-          padding: 0.75rem 1.5rem !important;
-          font-size: 0.8rem !important;
+          background-color: #F3A900 !important;
+          color: #172B4D !important;
+          width: 210px !important;
+          min-width: 200px !important;
+          max-width: 220px !important;
+          height: 58px !important;
+          min-height: 58px !important;
+          margin-top: 26px !important;
+          padding: 0 20px !important;
+          font-size: 17px !important;
+          font-weight: 600 !important;
+          border-radius: 12px !important;
+          box-shadow: 0 4px 12px rgba(23, 43, 77, 0.18) !important;
         }
       }
-      @media (min-width: 600px) and (max-width: 959px) {
-        [data-hero-button="slide1"],
-        [data-hero-button="slide1"].MuiButton-root,
-        button.hero-slide-1-button,
-        a.hero-slide-1-button {
-          margin-top: 1.25rem !important;
-        }
-      }
-      @media (min-width: 960px) {
+      @media (min-width: 992px) {
         [data-hero-button="slide1"],
         [data-hero-button="slide1"].MuiButton-root,
         button.hero-slide-1-button,

@@ -20,7 +20,7 @@ import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 
 import MKBox from "components/MKBox";
 import MKButton from "components/MKButton";
-import { readAdminSession, verifyAdminLogin, writeAdminSession } from "utils/adminReceiptAuth";
+import { checkAdminSession, verifyAdminLogin } from "utils/adminReceiptAuth";
 
 /**
  * Soft-launch gate: same credentials as /admin/receipt.
@@ -41,9 +41,16 @@ export default function AdminAccessGate({ children, title, subtitle, persistSess
       setCheckingSession(false);
       return;
     }
-    const session = readAdminSession();
-    setUnlocked(Boolean(session?.secret));
-    setCheckingSession(false);
+    let cancelled = false;
+    (async () => {
+      const session = await checkAdminSession();
+      if (cancelled) return;
+      setUnlocked(Boolean(session.ok));
+      setCheckingSession(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [persistSession]);
 
   const handleUnlock = async (event) => {
@@ -62,24 +69,12 @@ export default function AdminAccessGate({ children, title, subtitle, persistSess
 
     try {
       setAuthBusy(true);
-      await verifyAdminLogin({ username, secret: trimmed });
-      if (persistSession) {
-        writeAdminSession({ username, secret: trimmed });
-      }
+      await verifyAdminLogin({ username, password: trimmed });
       setUnlocked(true);
       setSecretInput("");
     } catch (err) {
       const apiMessage = String(err?.message || "").trim();
-      // Prefer server message so missing/misconfigured Vercel env is obvious.
-      if (
-        /not enabled/i.test(apiMessage) ||
-        /forbidden/i.test(apiMessage) ||
-        /origin/i.test(apiMessage)
-      ) {
-        setError(apiMessage);
-      } else {
-        setError(apiMessage || t("adminPortal.invalidLogin"));
-      }
+      setError(apiMessage || t("adminPortal.invalidLogin"));
     } finally {
       setAuthBusy(false);
     }

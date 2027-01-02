@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 // Material Kit 2 React components
 import MKBox from "components/MKBox";
 import MKTypography from "components/MKTypography";
+import { sectionHeadingSx } from "utils/fonts";
 
 export default function termsData() {
   const { t } = useTranslation();
@@ -14,13 +15,7 @@ export default function termsData() {
   return (
     <MKBox component="section" my={4} mx={2}>
       <Container>
-        <MKTypography
-          variant="h4"
-          sx={{ fontWeight: "500" }}
-          pb={4}
-          fontSize={{ xs: "1.5rem", sm: "1.75rem", md: "1.875rem", lg: "1.875rem" }}
-          fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
-        >
+        <MKTypography variant="h4" sx={sectionHeadingSx("left")} pb={4}>
           {termsConditionsPage.title}
         </MKTypography>
         <MKTypography

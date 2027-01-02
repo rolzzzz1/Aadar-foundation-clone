@@ -8,6 +8,7 @@ import LazyVisible from "components/LazyMedia/LazyVisible";
 import donateImg from "assets/images/donate-happy-faces.png";
 import ImpactLeaf from "./ImpactLeaf";
 import ImpactTestimonialCarousel, { FALLBACK_TESTIMONIALS } from "./ImpactTestimonialCarousel";
+import { subtitleSx } from "utils/fonts";
 
 function DonateImpactProof({ impactBanner, scrollToDonateWidget }) {
   const titleNode = (() => {
@@ -91,9 +92,8 @@ function DonateImpactProof({ impactBanner, scrollToDonateWidget }) {
                 <ImpactLeaf />
               </MKBox>
               <MKTypography
-                fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
                 sx={{
-                  fontWeight: 400,
+                  ...subtitleSx,
                   fontSize: {
                     xs: "1.12rem",
                     sm: "1.32rem",
@@ -101,7 +101,6 @@ function DonateImpactProof({ impactBanner, scrollToDonateWidget }) {
                     lg: "1.48rem",
                   },
                   lineHeight: 1.28,
-                  letterSpacing: "0.01em",
                   color: "#1f2a44",
                   textAlign: "center",
                   px: { xs: 0.5, sm: 0 },

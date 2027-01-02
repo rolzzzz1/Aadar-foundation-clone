@@ -25,8 +25,8 @@ module.exports = function setupProxy(app) {
           res.writeHead(502, { "Content-Type": "application/json" });
           res.end(
             JSON.stringify({
-              error: "Payment API is not running. Stop other servers, then run: npm start",
-              details: err.message,
+              error:
+                "We could not reach the payment service. Please check your connection and try again.",
             })
           );
         }

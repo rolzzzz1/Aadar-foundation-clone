@@ -25,6 +25,7 @@ const { persistCapturedDonation } = require("../_lib/donationPersist");
 const { extractPaymentMethod } = require("../_lib/donationRecord");
 const { updateSubscriptionRecord } = require("../_lib/membershipRecord");
 const { applyRateLimit, LIMITS } = require("../_lib/rateLimit");
+const { issueReceiptAccessToken } = require("../_lib/receiptAccess");
 
 const MAX_BODY_BYTES = 2 * 1024;
 const CAPTURE_RETRY_STATUSES = new Set(["authorized", "created", "pending", "processing"]);
@@ -73,11 +74,19 @@ module.exports = async function handler(req, res) {
 
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
-    return res.status(405).json({ error: "Method not allowed" });
+    return res
+      .status(405)
+      .json({
+        error: "This request could not be completed. Please refresh the page and try again.",
+      });
   }
 
   if (!originIsAllowed(req)) {
-    return res.status(403).json({ error: "Forbidden" });
+    return res
+      .status(403)
+      .json({
+        error: "This request could not be completed. Please refresh the page and try again.",
+      });
   }
 
   if (!applyRateLimit(req, res, LIMITS.membershipVerify)) return;
@@ -90,20 +99,26 @@ module.exports = async function handler(req, res) {
     (req.headers && (req.headers["content-length"] || req.headers["Content-Length"])) || 0
   );
   if (contentLength > MAX_BODY_BYTES) {
-    return res.status(413).json({ error: "Payload too large" });
+    return res.status(413).json({ error: "This request is too large. Please try again." });
   }
 
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
   if (!keySecret) {
     if (!isProduction()) {
-      return res.status(500).json({ error: "Missing RAZORPAY_KEY_SECRET" });
+      return res.status(500).json({
+        error: "Online payment is not available right now. Please try again later or contact us.",
+      });
     }
-    return res.status(500).json({ error: "Payments are not configured." });
+    return res.status(500).json({
+      error: "Online payment is not available right now. Please try again later or contact us.",
+    });
   }
 
   const body = getJsonBody(req);
   if (body == null || typeof body !== "object") {
-    return res.status(400).json({ error: "Invalid request body." });
+    return res
+      .status(400)
+      .json({ error: "We could not read your details. Please refresh the page and try again." });
   }
 
   const subscriptionId = body.razorpay_subscription_id;
@@ -115,7 +130,7 @@ module.exports = async function handler(req, res) {
     !validateRzpId(paymentId) ||
     !validateSignatureHex(signature)
   ) {
-    return res.status(400).json({ error: "Invalid payment payload." });
+    return res.status(400).json({ error: "We could not read this payment. Please try again." });
   }
 
   const signatureValid = verifySubscriptionSignature(
@@ -227,6 +242,7 @@ module.exports = async function handler(req, res) {
     payment_method: extractPaymentMethod(payment),
     order_id: payment.order_id || "",
     receipt_no: (persisted.row && persisted.row.receipt_no) || "",
+    receipt_access_token: persisted.row ? issueReceiptAccessToken(persisted.row) : "",
     tier_key: tierKey,
     frequency,
     subscription_status: subscription.status,

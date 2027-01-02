@@ -10,7 +10,7 @@
  * When going live, set REACT_APP_PAYMENTS_ENABLED=true on Vercel Production
  * (and PAYMENTS_ENABLED=true for the API — see .env.example).
  *
- * Donate2 soft-launch at `/donate2` is separate (admin-gated; always routable).
+ * Donate2 at `/donate2` is public and always routable. Public `/donate` stays the original donation page.
  * Checkout / success / failed still require this flag in production.
  */
 export function isPaymentsEnabled() {

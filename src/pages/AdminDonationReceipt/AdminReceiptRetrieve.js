@@ -27,7 +27,8 @@ import MKButton from "components/MKButton";
 import aadarLogo from "assets/images/logos/logo-aadar.jpg";
 import AdminReceiptDateFilter from "pages/AdminDonationReceipt/AdminReceiptDateFilter";
 import EmailDeliveryNote from "pages/AdminDonationReceipt/EmailDeliveryNote";
-import { formatApiErrorMessage } from "utils/api";
+import { displayedAdminError } from "utils/receiptEmailMessage";
+import { postAdminJson } from "utils/adminReceiptAuth";
 import { formatCalendarDate } from "utils/adminDateRange";
 import { formatInr } from "utils/receiptFormat";
 
@@ -131,27 +132,11 @@ function lookupErrorMessage(err, t) {
   return (err && err.message) || t("adminPortal.lookupFailed");
 }
 
-async function postAdminLookup(body, { secret, username }) {
-  const res = await fetch("/api/admin-donation-receipt-lookup", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-Admin-Receipt-Secret": secret,
-      "X-Admin-Receipt-Username": username || "",
-    },
-    body: JSON.stringify({ ...body, secret, username }),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const err = new Error(formatApiErrorMessage(data, res.status));
-    err.status = res.status;
-    err.code = data.code || "";
-    throw err;
-  }
-  return data;
+async function postAdminLookup(body) {
+  return postAdminJson("/api/admin-donation-receipt-lookup", body);
 }
 
-export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, adminUsername }) {
+export default function AdminReceiptRetrieve({ onBack, onLogout }) {
   const { t, i18n } = useTranslation();
   const receiptLocale = i18n.language === "hi" ? "hi" : "en";
   const [lookup, setLookup] = useState(emptyLookup);
@@ -196,7 +181,7 @@ export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, ad
     setEmailMsg("");
     setDownloadMsg(t("adminPortal.preparingPdf"));
     const { downloadReceiptPdf } = await import("utils/donationReceipt");
-    const result = await downloadReceiptPdf(record);
+    const result = await downloadReceiptPdf(record, { admin: true });
     setDownloadMsg(
       result === "pdf" ? t("donationResult.pdfDownloaded") : t("donationResult.downloadFailed")
     );
@@ -210,22 +195,23 @@ export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, ad
     setEmailTarget("donor");
     setEmailBusy(true);
     try {
-      const result = await postAdminLookup(
-        {
-          mode: "resend_email",
-          payment_id: record.paymentId,
-          receipt_no: record.receiptNo || "",
-          locale: record.locale === "hi" ? "hi" : receiptLocale,
-        },
-        { secret: adminSecret, username: adminUsername }
-      );
+      const result = await postAdminLookup({
+        mode: "resend_email",
+        payment_id: record.paymentId,
+        receipt_no: record.receiptNo || "",
+        locale: record.locale === "hi" ? "hi" : receiptLocale,
+      });
       const sentTo = result?.email || donorEmail;
       const receiptNo = result?.receipt_no || record.receiptNo || "";
       setEmailMsg(t("adminPortal.emailSentTo", { receiptNo, email: sentTo }));
       if (result?.email_delivery) setEmailDelivery(result.email_delivery);
     } catch (err) {
       setEmailMsg("");
-      setError(lookupErrorMessage(err, t));
+      setError({
+        email: true,
+        reason: err?.reason || err?.code,
+        message: err && err.message,
+      });
     } finally {
       setEmailBusy(false);
       setEmailTarget("");
@@ -245,23 +231,24 @@ export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, ad
     setEmailTarget("address");
     setEmailBusy(true);
     try {
-      const result = await postAdminLookup(
-        {
-          mode: "resend_email",
-          payment_id: record.paymentId,
-          receipt_no: record.receiptNo || "",
-          to_email: sendToCheck.value,
-          locale: record.locale === "hi" ? "hi" : receiptLocale,
-        },
-        { secret: adminSecret, username: adminUsername }
-      );
+      const result = await postAdminLookup({
+        mode: "resend_email",
+        payment_id: record.paymentId,
+        receipt_no: record.receiptNo || "",
+        to_email: sendToCheck.value,
+        locale: record.locale === "hi" ? "hi" : receiptLocale,
+      });
       const sentTo = result?.email || sendToCheck.value;
       const receiptNo = result?.receipt_no || record.receiptNo || "";
       setEmailMsg(t("adminPortal.emailSentTo", { receiptNo, email: sentTo }));
       if (result?.email_delivery) setEmailDelivery(result.email_delivery);
     } catch (err) {
       setEmailMsg("");
-      setError(lookupErrorMessage(err, t));
+      setError({
+        email: true,
+        reason: err?.reason || err?.code,
+        message: err && err.message,
+      });
     } finally {
       setEmailBusy(false);
       setEmailTarget("");
@@ -272,10 +259,7 @@ export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, ad
     resetResult();
     setBusy(true);
     try {
-      const result = await postAdminLookup(
-        { mode: "email_failures", locale: receiptLocale },
-        { secret: adminSecret, username: adminUsername }
-      );
+      const result = await postAdminLookup({ mode: "email_failures", locale: receiptLocale });
       const rows = result?.donations;
       if (!Array.isArray(rows) || rows.length === 0) {
         setListKind("email_failures");
@@ -314,15 +298,12 @@ export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, ad
     setBusy(true);
     try {
       if (!hasLookup) {
-        const result = await postAdminLookup(
-          {
-            mode: "date_range",
-            date_from: range.from,
-            date_to: range.to,
-            locale: receiptLocale,
-          },
-          { secret: adminSecret, username: adminUsername }
-        );
+        const result = await postAdminLookup({
+          mode: "date_range",
+          date_from: range.from,
+          date_to: range.to,
+          locale: receiptLocale,
+        });
         const rows = result?.donations;
         if (!Array.isArray(rows) || rows.length === 0) {
           throw new Error(t("adminPortal.noDonationsInRange"));
@@ -344,8 +325,7 @@ export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, ad
               locale: receiptLocale,
             },
             range
-          ),
-          { secret: adminSecret, username: adminUsername }
+          )
         );
         if (!result?.record) throw new Error(t("adminPortal.receiptNotFound"));
         setRecord(result.record);
@@ -368,10 +348,7 @@ export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, ad
               locale: receiptLocale,
             };
 
-      const result = await postAdminLookup(withDateRange(contactPayload, range), {
-        secret: adminSecret,
-        username: adminUsername,
-      });
+      const result = await postAdminLookup(withDateRange(contactPayload, range));
       const rows = result?.donations;
       if (!Array.isArray(rows) || rows.length === 0) {
         throw new Error(
@@ -410,14 +387,11 @@ export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, ad
     setEmailMsg("");
     setBusy(true);
     try {
-      const result = await postAdminLookup(
-        {
-          mode: "payment_id",
-          payment_id: paymentId,
-          locale: receiptLocale,
-        },
-        { secret: adminSecret, username: adminUsername }
-      );
+      const result = await postAdminLookup({
+        mode: "payment_id",
+        payment_id: paymentId,
+        locale: receiptLocale,
+      });
       if (!result?.record) throw new Error(t("adminPortal.receiptNotFound"));
       setRecord(result.record);
       setEmailDelivery(result.email_delivery || null);
@@ -621,7 +595,7 @@ export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, ad
 
           {error ? (
             <Alert severity="error" sx={{ mt: 1.5 }}>
-              {error}
+              {displayedAdminError(t, error)}
             </Alert>
           ) : null}
         </Box>
@@ -748,7 +722,7 @@ export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, ad
             {t("adminPortal.emailFailedOnly")}
           </MKButton>
 
-          {error ? <Alert severity="error">{error}</Alert> : null}
+          {error ? <Alert severity="error">{displayedAdminError(t, error)}</Alert> : null}
           {notice ? <Alert severity="info">{notice}</Alert> : null}
 
           {donationsList?.length ? (
@@ -868,10 +842,4 @@ export default function AdminReceiptRetrieve({ onBack, onLogout, adminSecret, ad
 AdminReceiptRetrieve.propTypes = {
   onBack: PropTypes.func.isRequired,
   onLogout: PropTypes.func.isRequired,
-  adminSecret: PropTypes.string.isRequired,
-  adminUsername: PropTypes.string,
-};
-
-AdminReceiptRetrieve.defaultProps = {
-  adminUsername: "",
 };

@@ -16,6 +16,7 @@ import { ABOUT_PATH } from "utils/paths";
 // Images
 import CriticalImage from "components/CriticalImage";
 import { WORK_STEP_IMAGES } from "utils/workAssets";
+import { sectionHeadingSx, subtitleSx } from "utils/fonts";
 
 function About() {
   const { t } = useTranslation();
@@ -67,24 +68,16 @@ function About() {
           alignItems={"center"}
         >
           <Container sx={{ margin: "20px 1px", padding: "10px 20px" }}>
-            <MKTypography
-              variant="h3"
-              fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
-              sx={{
-                letterSpacing: "0.05rem",
-                fontSize: { xs: "1.3rem", sm: "1.3rem", md: "1.75rem", lg: "1.875rem" },
-                fontWeight: "500",
-              }}
-            >
+            <MKTypography variant="h3" sx={sectionHeadingSx("left")}>
               {homePage.aboutSection.title}
             </MKTypography>
             <MKTypography
               variant="h5"
-              fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
               sx={{
-                letterSpacing: "0.05rem",
-                fontSize: { xs: "0.8rem", sm: "0.8rem", md: "1rem", lg: "1.25rem" },
-                fontWeight: "500",
+                ...subtitleSx,
+                color: "#5F6475",
+                mt: 1,
+                fontSize: { xs: "0.95rem", sm: "1rem", md: "1.1rem", lg: "1.25rem" },
               }}
             >
               {homePage.aboutSection.subTitle}

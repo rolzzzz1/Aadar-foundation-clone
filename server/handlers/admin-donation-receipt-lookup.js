@@ -16,10 +16,16 @@ const {
   normalizeReceiptNo,
 } = require("../_lib/donationRecord");
 const { donationRowToReceiptRecord } = require("../_lib/receiptRecord");
+const { withReceiptAccessToken } = require("../_lib/receiptAccess");
+const { requireAdminSession } = require("../_lib/adminSession");
 const { applyRateLimit, LIMITS } = require("../_lib/rateLimit");
 const { parseDateRange } = require("../_lib/donationDateRange");
 const { parseContactLookup } = require("../_lib/receiptContact");
-const { trySendReceiptEmail, isEmailConfigured } = require("../_lib/receiptEmail");
+const {
+  trySendReceiptEmail,
+  isEmailConfigured,
+  userFacingReceiptEmailError,
+} = require("../_lib/receiptEmail");
 const {
   fetchEmailSummaries,
   emailDeliveryForPayment,
@@ -36,47 +42,6 @@ const {
 
 const MAX_BODY_BYTES = 2 * 1024;
 
-function adminSecretFromRequest(req, body) {
-  return String(
-    (body && body.secret) ||
-      (req.headers &&
-        (req.headers["x-admin-receipt-secret"] || req.headers["X-Admin-Receipt-Secret"])) ||
-      ""
-  ).trim();
-}
-
-function adminUsernameFromRequest(req, body) {
-  return String(
-    (body && (body.username || body.admin_username)) ||
-      (req.headers &&
-        (req.headers["x-admin-receipt-username"] || req.headers["X-Admin-Receipt-Username"])) ||
-      ""
-  ).trim();
-}
-
-function verifyAdminSecret(req, body) {
-  const configured = String(process.env.ADMIN_RECEIPT_SECRET || "").trim();
-  const configuredUsername = String(process.env.ADMIN_RECEIPT_USERNAME || "").trim();
-  if (!configured) {
-    if (isProduction()) {
-      return { ok: false, status: 503, error: "Receipt lookup is not available right now." };
-    }
-    return { ok: true };
-  }
-
-  if (configuredUsername) {
-    const providedUser = adminUsernameFromRequest(req, body);
-    if (providedUser !== configuredUsername) {
-      return { ok: false, status: 403, error: "Invalid admin credentials." };
-    }
-  }
-
-  const provided = adminSecretFromRequest(req, body);
-  if (provided !== configured) {
-    return { ok: false, status: 403, error: "Invalid admin credentials." };
-  }
-  return { ok: true };
-}
 
 async function summarizeRows(rows) {
   const list = Array.isArray(rows) ? rows : [];
@@ -124,11 +89,15 @@ module.exports = async function handler(req, res) {
 
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
-    return res.status(405).json({ error: "Method not allowed" });
+    return res.status(405).json({
+      error: "This request could not be completed. Please refresh the page and try again.",
+    });
   }
 
   if (!originIsAllowed(req)) {
-    return res.status(403).json({ error: "Forbidden" });
+    return res.status(403).json({
+      error: "This request could not be completed. Please refresh the page and try again.",
+    });
   }
 
   if (!applyRateLimit(req, res, LIMITS.adminReceipt)) return;
@@ -137,15 +106,17 @@ module.exports = async function handler(req, res) {
     (req.headers && (req.headers["content-length"] || req.headers["Content-Length"])) || 0
   );
   if (contentLength > MAX_BODY_BYTES) {
-    return res.status(413).json({ error: "Payload too large" });
+    return res.status(413).json({ error: "This request is too large. Please try again." });
   }
 
   const body = getJsonBody(req);
   if (body == null || typeof body !== "object") {
-    return res.status(400).json({ error: "Invalid request body." });
+    return res.status(400).json({
+      error: "We could not read your details. Please refresh the page and try again.",
+    });
   }
 
-  const auth = verifyAdminSecret(req, body);
+  const auth = await requireAdminSession(req);
   if (!auth.ok) {
     return res.status(auth.status).json({ error: auth.error });
   }
@@ -262,7 +233,7 @@ module.exports = async function handler(req, res) {
         ok: true,
         mode: "receipt_no",
         donations: await summarizeRows([row]),
-        record: donationRowToReceiptRecord(row, { locale }),
+        record: withReceiptAccessToken(donationRowToReceiptRecord(row, { locale }), row),
         email_delivery: await emailDeliveryForPayment(row.payment_id),
       });
     }
@@ -281,7 +252,7 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({
         ok: true,
         mode: "payment_id",
-        record: donationRowToReceiptRecord(row, { locale }),
+        record: withReceiptAccessToken(donationRowToReceiptRecord(row, { locale }), row),
         email_delivery: await emailDeliveryForPayment(row.payment_id),
       });
     }
@@ -327,7 +298,7 @@ module.exports = async function handler(req, res) {
         mode: "transaction_ref",
         payment_id: row.payment_id,
         receipt_no: row.receipt_no || null,
-        record: donationRowToReceiptRecord(row, { locale }),
+        record: withReceiptAccessToken(donationRowToReceiptRecord(row, { locale }), row),
         email_delivery: await emailDeliveryForPayment(row.payment_id),
       });
     }
@@ -361,7 +332,7 @@ module.exports = async function handler(req, res) {
     if (mode === "resend_email" || mode === "email_receipt") {
       if (!isEmailConfigured()) {
         return res.status(503).json({
-          error: "Email is not set up yet, so the receipt could not be sent.",
+          error: "Receipt email is not available right now. Please try again later.",
         });
       }
 
@@ -391,7 +362,7 @@ module.exports = async function handler(req, res) {
         toEmail = checked.value;
       }
       if (!toEmail && !donorEmail) {
-        return res.status(400).json({ error: "This receipt has no donor email address." });
+        return res.status(400).json({ error: "This receipt has no email address." });
       }
 
       const emailResult = await trySendReceiptEmail(row, {
@@ -402,26 +373,17 @@ module.exports = async function handler(req, res) {
 
       if (!emailResult.sent) {
         const reason = emailResult.reason || "send_failed";
-        const messages = {
-          no_email: "This receipt has no donor email address.",
-          not_captured: "Only a completed payment can be emailed.",
-          missing_row: "Receipt not found.",
-          send_failed: "Could not send the receipt email. Please try again.",
-          duplicate_request: "A receipt email is already being sent for this donation.",
-        };
+        const error = userFacingReceiptEmailError(reason, emailResult.detail);
         if (reason === "duplicate_request") {
           return res.status(409).json({
-            error: messages.duplicate_request,
+            error,
             reason,
             code: "duplicate_request",
           });
         }
-        const base = messages[reason] || "Could not send the receipt email.";
-        const detail = emailResult.detail ? String(emailResult.detail).slice(0, 240) : "";
         return res.status(502).json({
-          error: detail ? `${base} ${detail}` : base,
+          error,
           reason,
-          detail: detail || undefined,
         });
       }
 

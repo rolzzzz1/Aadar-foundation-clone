@@ -17,11 +17,7 @@ module.exports = async function handler(req, res) {
         !!accountId
       );
       return res.status(500).json({
-        error: "Instagram token or account ID missing from server environment",
-        details: {
-          hasToken: !!accessToken,
-          hasAccountId: !!accountId,
-        },
+        error: "Updates could not be loaded right now. Please try again later.",
       });
     }
 
@@ -48,9 +44,7 @@ module.exports = async function handler(req, res) {
     if (data.error) {
       console.error("Instagram API Error:", JSON.stringify(data.error, null, 2));
       return res.status(response.status || 500).json({
-        error: data.error.message || "Failed to fetch posts",
-        details: data.error,
-        code: data.error.code,
+        error: "Updates could not be loaded right now. Please try again later.",
       });
     }
 
@@ -63,9 +57,7 @@ module.exports = async function handler(req, res) {
       const apiError = data.error || data;
       console.error("Instagram API HTTP error:", err.response.status, JSON.stringify(apiError));
       return res.status(err.response.status || 500).json({
-        error: apiError.message || "Failed to fetch posts",
-        details: apiError,
-        code: apiError.code,
+        error: "Updates could not be loaded right now. Please try again later.",
       });
     }
 
@@ -74,11 +66,7 @@ module.exports = async function handler(req, res) {
     const msg = err && err.message ? String(err.message) : "Error fetching posts";
     console.error("instagram-posts error:", msg, code || "");
     return res.status(500).json({
-      error:
-        code === "UNABLE_TO_VERIFY_LEAF_SIGNATURE"
-          ? "Cannot reach Instagram API (SSL certificate error). Set RAZORPAY_INSECURE_TLS=true in .env for local dev, then restart npm start."
-          : msg,
-      ...(code ? { code } : {}),
+      error: "Updates could not be loaded right now. Please try again later.",
     });
   }
 };

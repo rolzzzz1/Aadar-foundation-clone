@@ -9,8 +9,8 @@ export const DONATE_PAGE_PATH = "/donate";
 export const DONATE2_PAGE_PATH = "/donate2";
 
 /**
- * Soft-launch Donate2 at `/donate2` (admin login) — independent of payments flag.
- * Public `/donate` stays bank/UPI-only until Donate2 is opened to everyone.
+ * Public Donate2 at `/donate2` — independent of payments flag.
+ * Public `/donate` stays the original bank/UPI donation page.
  * Checkout still requires REACT_APP_PAYMENTS_ENABLED=true in production.
  */
 export const isDonate2Enabled = true;

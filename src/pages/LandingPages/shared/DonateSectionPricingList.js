@@ -1,6 +1,7 @@
 import PropTypes from "prop-types";
 import MKBox from "components/MKBox";
 import MKTypography from "components/MKTypography";
+import { subtitleSx } from "utils/fonts";
 
 /**
  * List rows styled like the food sponsorship section: label (+ optional detail) left, amount right-aligned.
@@ -48,12 +49,12 @@ export default function DonateSectionPricingList({
         }}
       >
         <MKTypography
-          fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
           sx={{
+            ...subtitleSx,
             fontSize: { xs: "1.1rem", sm: "1.3rem", md: "1.3rem", lg: "1.5rem" },
-            fontWeight: "400",
             width: "100%",
             textAlign: centered ? "center" : "left",
+            color: "#1f2a44",
           }}
           pb={subtitle ? 0.75 : 2}
         >

@@ -42,11 +42,19 @@ module.exports = async function handler(req, res) {
 
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
-    return res.status(405).json({ error: "Method not allowed" });
+    return res
+      .status(405)
+      .json({
+        error: "This request could not be completed. Please refresh the page and try again.",
+      });
   }
 
   if (!originIsAllowed(req)) {
-    return res.status(403).json({ error: "Forbidden" });
+    return res
+      .status(403)
+      .json({
+        error: "This request could not be completed. Please refresh the page and try again.",
+      });
   }
 
   if (!applyRateLimit(req, res, LIMITS.receiptRequest)) return;
@@ -63,7 +71,7 @@ module.exports = async function handler(req, res) {
   if (!isEmailConfigured()) {
     return res.status(503).json({
       error:
-        "Receipt request email is not configured right now. Please email aadarfoundation2018@gmail.com directly.",
+        "We could not send your request right now. Please email aadarfoundation2018@gmail.com.",
     });
   }
 

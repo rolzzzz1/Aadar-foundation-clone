@@ -1,87 +1,114 @@
 const {
   applySecurityHeaders,
   getJsonBody,
-  isProduction,
   originIsAllowed,
 } = require("../_lib/donation");
 const { applyRateLimit, LIMITS } = require("../_lib/rateLimit");
+const {
+  verifyAdminCredentials,
+  createAdminSession,
+  requireAdminSession,
+  rotateAdminCsrf,
+  logoutAdminSession,
+  setSessionCookies,
+  readCookie,
+  SESSION_COOKIE,
+} = require("../_lib/adminSession");
 
 const MAX_BODY_BYTES = 2 * 1024;
 
-function adminSecretFromRequest(req, body) {
-  return String(
-    (body && body.secret) ||
-      (req.headers &&
-        (req.headers["x-admin-receipt-secret"] || req.headers["X-Admin-Receipt-Secret"])) ||
-      ""
-  ).trim();
+function loginPassword(body) {
+  return String((body && (body.password || body.secret)) || "").trim();
 }
 
-function adminUsernameFromRequest(req, body) {
-  return String(
-    (body && (body.username || body.admin_username)) ||
-      (req.headers &&
-        (req.headers["x-admin-receipt-username"] || req.headers["X-Admin-Receipt-Username"])) ||
-      ""
-  ).trim();
+function loginUsername(body) {
+  return String((body && (body.username || body.admin_username)) || "").trim();
 }
 
-function verifyAdminCredentials(req, body) {
-  const configuredSecret = String(process.env.ADMIN_RECEIPT_SECRET || "").trim();
-  const configuredUsername = String(process.env.ADMIN_RECEIPT_USERNAME || "").trim();
-
-  if (!configuredSecret) {
-    if (isProduction()) {
-      return { ok: false, status: 503, error: "Creating receipts is not available right now." };
-    }
-    return { ok: true };
-  }
-
-  if (configuredUsername) {
-    const providedUser = adminUsernameFromRequest(req, body);
-    if (providedUser !== configuredUsername) {
-      return { ok: false, status: 403, error: "Invalid admin credentials." };
-    }
-  }
-
-  const providedSecret = adminSecretFromRequest(req, body);
-  if (providedSecret !== configuredSecret) {
-    return { ok: false, status: 403, error: "Invalid admin credentials." };
-  }
-
-  return { ok: true };
+function wantsLogout(req, body) {
+  const action = String((body && (body.action || body.mode)) || "")
+    .trim()
+    .toLowerCase();
+  return action === "logout" || req.method === "DELETE";
 }
 
 module.exports = async function handler(req, res) {
   applySecurityHeaders(res);
 
-  if (req.method !== "POST") {
-    res.setHeader("Allow", "POST");
-    return res.status(405).json({ error: "Method not allowed" });
+  if (req.method !== "POST" && req.method !== "GET" && req.method !== "DELETE") {
+    res.setHeader("Allow", "GET, POST, DELETE");
+    return res.status(405).json({
+      error: "This request could not be completed. Please refresh the page and try again.",
+    });
   }
 
   if (!originIsAllowed(req)) {
-    return res.status(403).json({ error: "Forbidden" });
+    return res.status(403).json({
+      error: "This request could not be completed. Please refresh the page and try again.",
+    });
   }
 
   if (!applyRateLimit(req, res, LIMITS.adminReceipt)) return;
+
+  if (req.method === "GET") {
+    const session = await requireAdminSession(req, { csrf: false });
+    if (!session.ok) {
+      return res.status(session.status).json({ error: session.error, ok: false });
+    }
+    const rotated = await rotateAdminCsrf(req, res);
+    if (!rotated.ok) {
+      return res.status(rotated.status).json({ error: rotated.error, ok: false });
+    }
+    return res.status(200).json({
+      ok: true,
+      username: rotated.username,
+      csrfToken: rotated.csrfToken,
+    });
+  }
 
   const contentLength = Number(
     (req.headers && (req.headers["content-length"] || req.headers["Content-Length"])) || 0
   );
   if (contentLength > MAX_BODY_BYTES) {
-    return res.status(413).json({ error: "Payload too large" });
+    return res.status(413).json({ error: "This request is too large. Please try again." });
   }
 
-  const body = getJsonBody(req);
+  const body = getJsonBody(req) || {};
   if (body == null || typeof body !== "object") {
-    return res.status(400).json({ error: "Invalid request body." });
+    return res
+      .status(400)
+      .json({ error: "We could not read your details. Please refresh the page and try again." });
   }
 
-  const auth = verifyAdminCredentials(req, body);
+  if (wantsLogout(req, body)) {
+    const session = await requireAdminSession(req, { csrf: true });
+    if (!session.ok && session.status !== 401) {
+      return res.status(session.status).json({ error: session.error });
+    }
+    await logoutAdminSession(req, res);
+    return res.status(200).json({ ok: true });
+  }
+
+  const username = loginUsername(body);
+  const password = loginPassword(body);
+  if (!username || !password) {
+    return res.status(400).json({ error: "Invalid username or password." });
+  }
+
+  const auth = verifyAdminCredentials(username, password);
   if (!auth.ok) {
     return res.status(auth.status).json({ error: auth.error });
   }
 
-  return res.status(200).json({ ok: true });
+  const created = await createAdminSession(auth.username, readCookie(req, SESSION_COOKIE));
+  if (!created.ok) {
+    return res.status(created.status).json({ error: created.error });
+  }
+
+  setSessionCookies(res, created.sessionId, created.csrfToken);
+  return res.status(200).json({
+    ok: true,
+    username: created.username,
+    csrfToken: created.csrfToken,
+  });
 };

@@ -33,6 +33,7 @@ import MKTypography from "components/MKTypography";
 import CallRoundedIcon from "@mui/icons-material/CallRounded";
 import EmailRoundedIcon from "@mui/icons-material/EmailRounded";
 import LocationOnIcon from "@mui/icons-material/LocationOn";
+import { TITLE_FONT_FAMILY } from "utils/fonts";
 
 function DefaultFooter({ content }) {
   if (!content || !content[0]) {
@@ -88,11 +89,7 @@ function DefaultFooter({ content }) {
                 fetchPriority="low"
                 sx={{ borderRadius: "10px", aspectRatio: "1 / 1", objectFit: "contain" }}
               />
-              <MKTypography
-                variant="h4"
-                color="white"
-                fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
-              >
+              <MKTypography variant="h4" color="white" fontFamily={TITLE_FONT_FAMILY}>
                 {brand.name}
               </MKTypography>
               {/* </Link> */}

@@ -29,6 +29,7 @@ import MKTypography from "components/MKTypography";
 // import MKButton from "components/MKButton";
 
 import "./styles.css";
+import { subtitleSx } from "utils/fonts";
 
 function CenteredBlogCard({ image, title, action, description }) {
   const imageTemplate = (
@@ -112,8 +113,7 @@ function CenteredBlogCard({ image, title, action, description }) {
               // fontWeight="bold"
               pt={2}
               pb={1}
-              fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
-              sx={{ fontWeight: "500", fontSize: { xs: "1rem", sm: "1.25rem" } }}
+              sx={{ ...subtitleSx, color: "#1f2a44", fontSize: { xs: "1rem", sm: "1.25rem" } }}
             >
               {title}
             </MKTypography>

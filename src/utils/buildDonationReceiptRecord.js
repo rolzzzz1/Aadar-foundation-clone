@@ -20,6 +20,7 @@ export function buildDonationReceiptRecord({
   verified,
   locale,
   receiptEmailSent,
+  receiptAccessToken,
   subscriptionId,
   frequency,
 }) {
@@ -49,6 +50,7 @@ export function buildDonationReceiptRecord({
     paidAt: new Date().toISOString(),
     verified: !!verified,
     receiptEmailSent: !!receiptEmailSent,
+    receiptAccessToken: receiptAccessToken || "",
     errorCode: errorCode || "",
     errorDescription: errorDescription || "",
     testMode: isRazorpayTestKey(keyId),

@@ -14,6 +14,7 @@ import MKTypography from "components/MKTypography";
 
 // Material Kit 2 React examples
 import DefaultCounterCard from "examples/Cards/CounterCards/DefaultCounterCard";
+import { sectionHeadingSx } from "utils/fonts";
 
 function Counters() {
   const { t } = useTranslation();
@@ -54,13 +55,7 @@ function Counters() {
       <Container>
         <Grid container justifyContent="center" sx={{ textAlign: "center" }}>
           <Grid item xs={12} md={12}>
-            <MKTypography
-              variant="h3"
-              fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
-              fontSize={{ xs: "1.5rem", sm: "1.5rem", md: "1.75rem", lg: "1.875rem" }}
-              sx={{ fontWeight: "500" }}
-              mb={2}
-            >
+            <MKTypography variant="h3" sx={sectionHeadingSx()} mb={2}>
               {impactSection.title}
             </MKTypography>
           </Grid>

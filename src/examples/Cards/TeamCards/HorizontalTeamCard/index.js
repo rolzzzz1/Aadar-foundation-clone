@@ -23,6 +23,7 @@ import Grid from "@mui/material/Grid";
 // Material Kit 2 React components
 import MKBox from "components/MKBox";
 import MKTypography from "components/MKTypography";
+import { subtitleSx } from "utils/fonts";
 
 function HorizontalTeamCard({
   image,
@@ -30,6 +31,9 @@ function HorizontalTeamCard({
   position,
   // description
 }) {
+  const [firstName, lastName = ""] = String(name || "").split(" ");
+  const isLongLastName = lastName.length >= 11 || lastName === "सूर्यवंशी";
+
   return (
     <Card
       sx={{
@@ -88,18 +92,22 @@ function HorizontalTeamCard({
             <MKTypography
               variant="h6"
               fontSize={{ xs: "0.8rem", sm: "1.1rem" }}
-              fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
-              sx={{ fontWeight: 500, letterSpacing: "0.05rem" }}
+              sx={{ ...subtitleSx, color: "#1f2a44", letterSpacing: "0.05rem" }}
             >
-              {name.split(" ")[0]}
+              {firstName}
             </MKTypography>
             <MKTypography
               variant="h6"
-              fontSize={{ xs: "0.8rem", sm: "1.1rem" }}
-              fontFamily='"Pacifico", "Pacifico-fallback", "Flix", "Lato", "Lato-fallback", "Helvetica", "Arial", sans-serif'
-              sx={{ fontWeight: 500, letterSpacing: "0.05rem" }}
+              className={isLongLastName ? "team-last-name-long" : undefined}
+              fontSize={{ xs: "0.7rem", sm: "0.95rem" }}
+              sx={{
+                ...subtitleSx,
+                color: "#1f2a44",
+                letterSpacing: "0.05rem",
+                whiteSpace: isLongLastName ? "nowrap" : "normal",
+              }}
             >
-              {name.split(" ")[1]}
+              {lastName}
             </MKTypography>
             <MKTypography
               variant="h6"
