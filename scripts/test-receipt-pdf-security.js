@@ -311,7 +311,11 @@ async function callHandler(handler, body, headers = {}, { resetLimit = true, met
   pdfCalls.length = 0;
   const req = {
     method,
-    headers: { "content-type": "application/json", ...headers },
+    headers: {
+      "content-type": "application/json",
+      origin: "http://localhost:3000",
+      ...headers,
+    },
     body,
   };
   const res = createResponse();

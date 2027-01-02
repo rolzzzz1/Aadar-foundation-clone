@@ -156,7 +156,11 @@ async function callHandler(handler, { method = "POST", body = {}, headers = {} }
   resetRateLimitBuckets();
   const req = {
     method,
-    headers: { "content-type": "application/json", ...headers },
+    headers: {
+      "content-type": "application/json",
+      origin: "https://www.aadarfoundation.org",
+      ...headers,
+    },
     body,
   };
   const res = createResponse();

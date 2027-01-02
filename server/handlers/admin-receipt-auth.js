@@ -2,6 +2,7 @@ const {
   applySecurityHeaders,
   getJsonBody,
   originIsAllowed,
+  requestHasBrowserOriginSignal,
 } = require("../_lib/donation");
 const { applyRateLimit, LIMITS } = require("../_lib/rateLimit");
 const {
@@ -42,7 +43,15 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  if (!originIsAllowed(req)) {
+  // Same-origin GET often omits Origin. If a browser origin signal is present,
+  // it must still match the allowlist. POST/DELETE always require a trusted origin.
+  if (req.method === "GET") {
+    if (requestHasBrowserOriginSignal(req) && !originIsAllowed(req)) {
+      return res.status(403).json({
+        error: "This request could not be completed. Please refresh the page and try again.",
+      });
+    }
+  } else if (!originIsAllowed(req)) {
     return res.status(403).json({
       error: "This request could not be completed. Please refresh the page and try again.",
     });

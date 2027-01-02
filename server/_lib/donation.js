@@ -314,9 +314,11 @@ function normalizeOrigin(value) {
     .replace(/\/$/, "");
   if (!trimmed) return "";
   try {
-    return new URL(trimmed).origin;
+    const url = new URL(trimmed);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return "";
+    return url.origin;
   } catch {
-    return trimmed;
+    return "";
   }
 }
 
@@ -325,6 +327,23 @@ const DEFAULT_PRODUCTION_ORIGINS = Object.freeze([
   "https://www.aadarfoundation.org",
   "https://aadarfoundation.org",
 ]);
+
+/** Explicit local development origins. Never enabled in production. */
+const DEFAULT_DEVELOPMENT_ORIGINS = Object.freeze([
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+]);
+
+function headerValue(req, names) {
+  const headers = (req && req.headers) || {};
+  for (const name of names) {
+    const value = headers[name];
+    if (value == null) continue;
+    const trimmed = String(value).trim();
+    if (trimmed) return trimmed;
+  }
+  return "";
+}
 
 function getAllowedOrigins() {
   const fromEnv = (process.env.ALLOWED_ORIGINS || "")
@@ -342,68 +361,78 @@ function getAllowedOrigins() {
       ? DEFAULT_PRODUCTION_ORIGINS.map(normalizeOrigin).filter(Boolean)
       : [];
 
-  return [...new Set([...fromEnv, ...defaults, ...extra])];
+  const development = isProduction()
+    ? []
+    : DEFAULT_DEVELOPMENT_ORIGINS.map(normalizeOrigin).filter(Boolean);
+
+  return [...new Set([...fromEnv, ...defaults, ...extra, ...development])];
 }
 
-function getRequestOrigin(req) {
-  const origin = (req.headers && (req.headers.origin || req.headers.Origin)) || "";
-  if (origin) return origin;
-
-  const referer = (req.headers && (req.headers.referer || req.headers.Referer)) || "";
-  if (referer) {
-    try {
-      return new URL(referer).origin;
-    } catch {
-      return "";
-    }
-  }
-
-  const host = (req.headers && req.headers.host) || "";
-  if (!host) return "";
-
-  const protoHeader = req.headers["x-forwarded-proto"] || req.headers["X-Forwarded-Proto"];
-  const proto = String(protoHeader || "https")
-    .split(",")[0]
-    .trim();
-  return `${proto}://${host}`;
-}
-
-/** True when the browser origin matches the host serving this API (same deployment). */
-function isSameDeploymentHost(req, requestOrigin) {
-  const host = (req.headers && req.headers.host) || "";
-  if (!host || !requestOrigin) return false;
+/**
+ * Parse a browser Origin header. The value must be a serialized http(s) origin.
+ * Malformed values, "null", paths, and credentials are rejected.
+ */
+function parseOriginHeader(value) {
+  const trimmed = String(value || "").trim();
+  if (!trimmed || trimmed.toLowerCase() === "null") return "";
   try {
-    return new URL(requestOrigin).host === host.split(":")[0];
+    const url = new URL(trimmed);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return "";
+    if (url.username || url.password) return "";
+    if (trimmed !== url.origin) return "";
+    return url.origin;
   } catch {
-    return false;
+    return "";
+  }
+}
+
+/** Extract the origin from a Referer URL. The full Referer may include a path. */
+function parseRefererOrigin(value) {
+  const trimmed = String(value || "").trim();
+  if (!trimmed) return "";
+  try {
+    const url = new URL(trimmed);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return "";
+    if (!url.origin || url.origin === "null") return "";
+    return url.origin;
+  } catch {
+    return "";
   }
 }
 
 /**
- * Reject cross-origin POSTs. Production allows DEFAULT_PRODUCTION_ORIGINS when
- * ALLOWED_ORIGINS is unset, plus same-host requests to the current deployment.
+ * Browser origin for CSRF-style checks.
+ * Prefer Origin. If Origin is absent, use Referer. Never trust Host.
+ * A present but malformed Origin is rejected and does not fall through to Referer.
+ */
+function getRequestOrigin(req) {
+  const originHeader = headerValue(req, ["origin", "Origin"]);
+  if (originHeader) return parseOriginHeader(originHeader);
+
+  const referer = headerValue(req, ["referer", "Referer"]);
+  if (referer) return parseRefererOrigin(referer);
+
+  return "";
+}
+
+function requestHasBrowserOriginSignal(req) {
+  return Boolean(
+    headerValue(req, ["origin", "Origin"]) || headerValue(req, ["referer", "Referer"])
+  );
+}
+
+/**
+ * Reject browser requests whose Origin/Referer is missing, malformed, or not
+ * on the explicit allowlist. Host and forwarded-host headers are never used.
  */
 function originIsAllowed(req) {
   const requestOrigin = getRequestOrigin(req);
-  if (!requestOrigin) {
-    return !isProduction();
-  }
-
-  if (isSameDeploymentHost(req, requestOrigin)) {
-    return true;
-  }
+  if (!requestOrigin) return false;
 
   const allowList = getAllowedOrigins();
-  if (allowList.length === 0) {
-    return !isProduction();
-  }
+  if (allowList.length === 0) return false;
 
-  try {
-    const url = new URL(requestOrigin);
-    return allowList.includes(url.origin);
-  } catch {
-    return false;
-  }
+  return allowList.includes(requestOrigin);
 }
 
 function isProduction() {
@@ -504,6 +533,7 @@ module.exports = {
   validateSignatureHex,
   getAllowedOrigins,
   originIsAllowed,
+  requestHasBrowserOriginSignal,
   isProduction,
   paymentsAreEnabled,
   paymentsDisabledResponse,
